@@ -1,0 +1,61 @@
+{
+  "name": "gst-studio-desktop",
+  "version": "1.0.0",
+  "description": "GST Studio by Suraj - Offline Multi-Client GSTR-1 Desktop App",
+  "author": "Suraj",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win --x64"
+  },
+  "dependencies": {
+    "jspdf": "^2.5.1",
+    "jspdf-autotable": "^3.8.2",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "electron": "^32.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.suraj.gststudio.desktop",
+    "productName": "GST Studio",
+    "copyright": "Copyright \u00a9 2026 Suraj",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*",
+      "assets/**/*"
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "GST Studio"
+    },
+    "portable": {
+      "artifactName": "GST-Studio-Portable-${version}.exe"
+    }
+  }
+}

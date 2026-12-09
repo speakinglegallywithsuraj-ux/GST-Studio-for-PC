@@ -1,0 +1,41 @@
+name: Build GST Studio Windows App (.exe)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Bundle offline JS libraries into app/lib
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "app/lib" | Out-Null
+          Copy-Item "node_modules/xlsx/dist/xlsx.full.min.js" "app/lib/" -Force
+          Copy-Item "node_modules/jspdf/dist/jspdf.umd.min.js" "app/lib/" -Force
+          Copy-Item "node_modules/jspdf-autotable/dist/jspdf.plugin.autotable.min.js" "app/lib/" -Force
+
+      - name: Build Windows Installer & Portable EXE
+        run: npm run build:win
+
+      - name: Upload GST Studio Windows Installer & Portable EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: GST-Studio-Windows-App
+          path: |
+            dist/GST Studio Setup*.exe
+            dist/GST-Studio-Portable*.exe

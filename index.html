@@ -1,0 +1,3003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0b1f3f" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="GST Studio" />
+<title>GST Studio by Suraj — Desktop Edition</title>
+<script src="lib/xlsx.full.min.js"></script>
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="lib/jspdf.plugin.autotable.min.js"></script>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --primary-dark: #0b1f3f;
+    --primary-mid: #103b63;
+    --primary-teal: #0d6e75;
+    --accent: #0f766e;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --err-bg: #fee2e2; --err-fg: #b91c1c;
+    --warn-bg: #fef3c7; --warn-fg: #b45309;
+    --ok-bg: #dcfce7; --ok-fg: #15803d;
+    --info-bg: #dbeafe; --info-fg: #1d4ed8;
+    --radius: 16px;
+    --shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 90px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  /* ============================================================
+     INTRO SPLASH ANIMATION: "GST Studio by Suraj"
+     ============================================================ */
+  #splashScreen {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: radial-gradient(circle at 30% 20%, #134e6f 0%, #0b1f3f 62%, #071329 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.55s ease;
+    cursor: pointer;
+  }
+  #splashScreen.hide {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .splash-glow {
+    position: absolute;
+    width: 260px;
+    height: 260px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(20, 184, 166, 0.28) 0%, rgba(13, 110, 117, 0) 70%);
+    filter: blur(18px);
+    animation: glowPulse 2.2s ease-in-out infinite;
+  }
+  .splash-title {
+    position: relative;
+    font-size: 34px;
+    font-weight: 900;
+    color: #ffffff;
+    letter-spacing: 6px;
+    opacity: 0;
+    transform: translateY(16px) scale(0.95);
+    animation: titleReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+  }
+  .splash-title span {
+    background: linear-gradient(90deg, #ffffff 30%, #5eead4 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .splash-line {
+    position: relative;
+    height: 2.5px;
+    width: 0;
+    margin: 12px auto 11px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, #2dd4bf, transparent);
+    animation: lineGrow 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.65s forwards;
+  }
+  .splash-sub {
+    position: relative;
+    font-size: 15px;
+    font-weight: 500;
+    color: rgba(226, 232, 240, 0.92);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    opacity: 0;
+    transform: translateY(10px);
+    animation: subReveal 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.9s forwards;
+  }
+  @keyframes titleReveal {
+    to { opacity: 1; transform: translateY(0) scale(1); letter-spacing: -0.4px; }
+  }
+  @keyframes lineGrow {
+    to { width: 132px; }
+  }
+  @keyframes subReveal {
+    to { opacity: 1; transform: translateY(0); letter-spacing: 2.4px; }
+  }
+  @keyframes glowPulse {
+    0%, 100% { transform: scale(1); opacity: 0.75; }
+    50% { transform: scale(1.12); opacity: 1; }
+  }
+
+  /* Header */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary-mid) 55%, var(--primary-teal) 100%);
+    color: #fff;
+    padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 26px;
+    border-bottom-left-radius: 24px;
+    border-bottom-right-radius: 24px;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    box-shadow: 0 6px 20px rgba(11, 31, 63, 0.24);
+  }
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .app-title {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+    margin: 0;
+  }
+  .app-subtitle {
+    font-size: 11px;
+    opacity: 0.82;
+    margin-top: 1px;
+  }
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .header-pill {
+    background: rgba(255,255,255,0.16);
+    border: 1px solid rgba(255,255,255,0.24);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .header-pill:active { opacity: 0.8; }
+
+  /* Client Switcher Bar inside Header */
+  .client-bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.13);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 13px;
+    padding: 5px 8px;
+  }
+  .client-bar select {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 700;
+    outline: none;
+    padding: 4px 2px;
+    min-width: 0;
+  }
+  .client-bar select option {
+    color: var(--text);
+    background: #fff;
+  }
+  .client-btn {
+    background: #fff;
+    color: var(--primary-dark);
+    border: none;
+    border-radius: 9px;
+    padding: 6px 10px;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .client-btn:active { transform: scale(0.97); }
+
+  .container {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 14px 14px 10px;
+  }
+
+  /* Summary Scope Toggle */
+  .scope-bar {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 4px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    box-shadow: var(--shadow);
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    margin-top: -18px;
+    position: relative;
+    z-index: 35;
+    margin-bottom: 10px;
+  }
+  .scope-btn {
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 8px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    transition: 0.15s ease;
+  }
+  .scope-btn.active {
+    background: linear-gradient(135deg, var(--primary-dark), var(--primary-teal));
+    color: #fff;
+    box-shadow: 0 3px 8px rgba(11, 31, 63, 0.2);
+  }
+  .scope-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    color: var(--muted);
+    margin: 0 2px 8px;
+    font-weight: 600;
+  }
+
+  /* Summary KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 14px;
+    box-shadow: var(--shadow);
+    border: 1px solid rgba(226, 232, 240, 0.85);
+    margin-bottom: 12px;
+  }
+  .kpi-card { margin-bottom: 0; padding: 13px 14px; }
+  .kpi-label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+  .kpi-val { font-size: 19px; font-weight: 800; margin-top: 4px; color: var(--text); word-break: break-word; }
+  .kpi-sub { font-size: 11px; margin-top: 3px; color: var(--accent); font-weight: 600; }
+
+  .gst-strip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+  }
+  .gst-chip {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 8px;
+    flex: 1;
+    min-width: 84px;
+    text-align: center;
+  }
+  .gst-chip span { display: block; font-size: 10.5px; color: var(--muted); }
+  .gst-chip b { font-size: 12.5px; color: var(--primary-dark); }
+
+  /* Quick Tiles */
+  .tile-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .tile {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    text-align: left;
+  }
+  .tile:active { transform: scale(0.98); }
+  .tile-ico {
+    width: 38px; height: 38px;
+    border-radius: 11px;
+    display: grid; place-items: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .ico-purple { background: #ede9fe; color: #6d28d9; }
+  .ico-amber { background: #ffedd5; color: #c2410c; }
+  .ico-green { background: #dcfce7; color: #15803d; }
+  .ico-blue { background: #e0f2fe; color: #0369a1; }
+  .tile-txt b { display: block; font-size: 13px; color: var(--text); }
+  .tile-txt span { font-size: 11px; color: var(--muted); }
+
+  /* Section & Forms */
+  .sec-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: var(--primary-dark);
+    margin: 0 0 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .field { margin-bottom: 10px; }
+  .field.full { grid-column: 1 / -1; }
+  .field label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #334155;
+    margin-bottom: 4px;
+  }
+  .field input, .field select {
+    width: 100%;
+    padding: 10px 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 13.5px;
+    background: #fff;
+    color: var(--text);
+    outline: none;
+  }
+  .field input:disabled {
+    background: #f1f5f9;
+    color: #475569;
+    font-weight: 700;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--primary-teal);
+    box-shadow: 0 0 0 3px rgba(13, 110, 117, 0.14);
+  }
+  .hint { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  /* Mode Switch (Auto / Manual) */
+  .mode-box {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .mode-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .mode-top b { font-size: 12.5px; color: var(--primary-dark); }
+  .mode-switch {
+    display: inline-flex;
+    background: #e2e8f0;
+    border-radius: 999px;
+    padding: 2px;
+  }
+  .mode-switch button {
+    border: none;
+    background: transparent;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #475569;
+    cursor: pointer;
+  }
+  .mode-switch button.active {
+    background: var(--primary-dark);
+    color: #fff;
+  }
+  .preview-chip {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--accent);
+    background: #f0fdfa;
+    border: 1px solid #99f6e4;
+    padding: 3px 9px;
+    border-radius: 8px;
+  }
+
+  /* File Upload Row with Remove Button */
+  .upload-wrap {
+    border: 1.5px dashed #94a3b8;
+    border-radius: 12px;
+    padding: 11px 12px;
+    background: #f8fafc;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .upload-wrap.has-file {
+    border-color: var(--primary-teal);
+    background: #f0fdfa;
+  }
+  .upload-click {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    min-width: 0;
+  }
+  .upload-click input[type=file] { display: none; }
+  .upload-info { min-width: 0; }
+  .upload-info b { display: block; font-size: 13px; color: var(--primary-dark); }
+  .upload-info span { display: block; font-size: 11.5px; color: var(--muted); word-break: break-word; }
+  .upload-btn {
+    background: var(--primary-dark);
+    color: #fff;
+    padding: 7px 11px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .remove-file-btn {
+    background: var(--err-bg);
+    color: var(--err-fg);
+    border: none;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: none;
+  }
+  .upload-wrap.has-file .remove-file-btn { display: inline-block; }
+
+  /* Template Download Banner */
+  .template-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  .template-bar div b { display: block; font-size: 12.5px; color: #1e3a8a; }
+  .template-bar div span { font-size: 11px; color: #3b82f6; }
+  .template-btn {
+    background: #1d4ed8;
+    color: #fff;
+    border: none;
+    border-radius: 9px;
+    padding: 8px 11px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  /* Buttons */
+  .btn-primary {
+    width: 100%;
+    background: linear-gradient(135deg, var(--primary-dark), var(--primary-teal));
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 16px;
+    font-size: 14.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(11, 31, 63, 0.22);
+  }
+  .btn-primary:active { transform: scale(0.99); }
+  .btn-secondary {
+    background: #e2e8f0;
+    color: var(--text);
+    border: none;
+    border-radius: 10px;
+    padding: 9px 13px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-outline {
+    background: #fff;
+    color: var(--primary-dark);
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 7px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-danger {
+    background: var(--err-bg);
+    color: var(--err-fg);
+    border: none;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  /* Badges */
+  .badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+  }
+  .b-ok { background: var(--ok-bg); color: var(--ok-fg); }
+  .b-err { background: var(--err-bg); color: var(--err-fg); }
+  .b-warn { background: var(--warn-bg); color: var(--warn-fg); }
+  .b-info { background: var(--info-bg); color: var(--info-fg); }
+
+  /* Tables */
+  .tbl-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 340px; }
+  th, td { padding: 8px 7px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { background: #f8fafc; color: var(--muted); font-weight: 700; font-size: 11px; text-transform: uppercase; white-space: nowrap; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.tot-row td { background: #fffbeb; font-weight: 800; border-top: 1.5px solid #fcd34d; }
+
+  /* Sub-tabs */
+  .subtabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+  .subtab {
+    background: #e2e8f0; color: #334155; border: none; border-radius: 999px;
+    padding: 7px 13px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .subtab.active { background: var(--primary-dark); color: #fff; }
+
+  /* Check / Client Item */
+  .chk-item {
+    border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 12px; margin-bottom: 8px; background: #fff;
+  }
+  .chk-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .chk-code { font-weight: 800; color: var(--primary-dark); font-size: 12.5px; }
+  .chk-desc { font-size: 12.5px; font-weight: 600; margin-bottom: 4px; }
+  .chk-meta { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+
+  /* Log console */
+  .log-box {
+    background: #0f172a; color: #e2e8f0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px; padding: 10px; border-radius: 10px;
+    max-height: 170px; overflow-y: auto; white-space: pre-wrap;
+  }
+
+  /* Bottom Navigation */
+  .bottom-nav {
+    position: fixed;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 20px);
+    max-width: 540px;
+    background: linear-gradient(90deg, var(--primary-dark), var(--primary-teal));
+    border-radius: 24px;
+    padding: 6px 8px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 2px;
+    z-index: 50;
+    box-shadow: 0 10px 26px rgba(11, 31, 63, 0.34);
+  }
+  .nav-btn {
+    background: transparent; border: none; color: rgba(255,255,255,0.72);
+    padding: 7px 4px; border-radius: 16px;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-size: 10.5px; font-weight: 700; cursor: pointer;
+  }
+  .nav-btn span.ico { font-size: 17px; line-height: 1; }
+  .nav-btn.active { background: rgba(255,255,255,0.18); color: #fff; }
+
+  /* Views */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.62);
+    display: none; align-items: center; justify-content: center; padding: 14px; z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #fff; border-radius: 18px; max-width: 480px; width: 100%;
+    padding: 18px; box-shadow: 0 20px 45px rgba(0,0,0,0.3); max-height: 88vh; overflow-y: auto;
+  }
+  .modal h3 { margin: 0 0 8px; font-size: 16px; color: var(--primary-dark); }
+  .modal ul { padding-left: 18px; margin: 8px 0 14px; font-size: 13px; color: #334155; }
+  .modal li { margin-bottom: 6px; }
+
+  /* Toast */
+  .toast {
+    position: fixed; top: calc(16px + env(safe-area-inset-top, 0px));
+    left: 50%; transform: translateX(-50%);
+    background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 600; z-index: 200; display: none;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.28);
+  }
+  .toast.show { display: block; }
+
+  details summary { cursor: pointer; font-weight: 700; color: var(--primary-dark); font-size: 13px; padding: 4px 0; }
+  .empty-state { text-align: center; padding: 24px 14px; color: var(--muted); font-size: 13px; }
+  .period-pill-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px; }
+  .period-pill {
+    background: #fff; border: 1px solid #cbd5e1; color: var(--primary-dark);
+    border-radius: 999px; padding: 5px 11px; font-size: 11.5px; font-weight: 700;
+    cursor: pointer; white-space: nowrap;
+  }
+  .period-pill.active { background: var(--primary-dark); color: #fff; border-color: var(--primary-dark); }
+
+  /* Desktop Full-Width Enhancements */
+  @media (min-width: 820px) {
+    body { padding-bottom: 36px; background: #e9eef5; }
+    .app-header {
+      border-bottom-left-radius: 0; border-bottom-right-radius: 0;
+      padding: 14px 28px 16px;
+    }
+    .header-top, .client-bar { max-width: 1120px; margin-left: auto; margin-right: auto; }
+    .container { max-width: 1140px; padding: 18px 24px 20px; }
+    .scope-bar { margin-top: 0; max-width: 460px; }
+    .bottom-nav {
+      position: sticky; top: 108px; bottom: auto; left: auto; transform: none;
+      width: 100%; max-width: 1140px; margin: 12px auto 0;
+      border-radius: 16px; padding: 6px 10px;
+      box-shadow: 0 4px 14px rgba(11, 31, 63, 0.14);
+    }
+    .nav-btn { flex-direction: row; justify-content: center; gap: 7px; font-size: 13px; padding: 9px 10px; }
+    .nav-btn span.ico { font-size: 16px; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .tile-grid { grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .modal { max-width: 620px; }
+    #pdfPreviewModal .modal { max-width: 880px !important; }
+    #pdfFrame { height: 74vh !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== SPLASH INTRO ANIMATION ==================== -->
+<div id="splashScreen" onclick="dismissSplash()">
+  <div class="splash-glow"></div>
+  <div class="splash-title"><span>GST Studio</span></div>
+  <div class="splash-line"></div>
+  <div class="splash-sub">by Suraj</div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<header class="app-header">
+  <div class="header-top">
+    <div>
+      <h1 class="app-title">GST Studio</h1>
+      <div class="app-subtitle" id="hdrPeriod">by Suraj • 100% Offline Desktop Edition</div>
+    </div>
+    <div class="header-actions">
+      <button class="header-pill" onclick="loadSampleData()">⚡ Sample</button>
+      <button class="header-pill" onclick="openClientsModal()">👥 Clients</button>
+    </div>
+  </div>
+
+  <!-- Client Switcher -->
+  <div class="client-bar">
+    <span style="font-size:15px;">🏢</span>
+    <select id="clientSelect" onchange="onSwitchClient(this.value)"></select>
+    <button class="client-btn" onclick="openNewClientModal()">+ New</button>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- ==================== TAB 1: HOME ==================== -->
+  <section id="view-home" class="view active">
+
+    <!-- Monthly / Yearly / Complete Summary Toggle -->
+    <div class="scope-bar">
+      <button class="scope-btn active" data-scope="monthly" onclick="setSummaryScope('monthly')">Monthly</button>
+      <button class="scope-btn" data-scope="yearly" onclick="setSummaryScope('yearly')">Yearly (FY)</button>
+      <button class="scope-btn" data-scope="complete" onclick="setSummaryScope('complete')">Complete</button>
+    </div>
+    <div class="scope-meta">
+      <span id="scopeLabel">Period: —</span>
+      <span id="scopeExtra">0 months saved</span>
+    </div>
+
+    <div id="savedPeriodsBar" class="period-pill-row" style="display:none;"></div>
+
+    <div class="kpi-grid">
+      <div class="card kpi-card">
+        <div class="kpi-label">Orders / Returns</div>
+        <div class="kpi-val" id="kpiOrders">0 / 0</div>
+        <div class="kpi-sub" id="kpiRetRate">Return rate: 0.00%</div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-label">Net Taxable Value</div>
+        <div class="kpi-val" id="kpiTaxable">₹0.00</div>
+        <div class="kpi-sub" id="kpiStatus">Upload sheets to start</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">
+        <span id="gstSummaryTitle">GST Summary</span>
+        <span id="kpiStatusBadge" class="badge b-info">IDLE</span>
+      </div>
+      <div class="gst-strip">
+        <div class="gst-chip"><span>IGST</span><b id="kpiIgst">₹0.00</b></div>
+        <div class="gst-chip"><span>CGST</span><b id="kpiCgst">₹0.00</b></div>
+        <div class="gst-chip"><span>SGST</span><b id="kpiSgst">₹0.00</b></div>
+      </div>
+      <div style="margin-top:8px; display:flex; justify-content:space-between; font-size:12px; color:var(--muted); flex-wrap:wrap; gap:6px;">
+        <span>Total Tax: <b style="color:var(--text)" id="kpiTotalTax">₹0.00</b></span>
+        <span>Est. TCS (0.5%): <b style="color:var(--accent)" id="kpiTcs">₹0.00</b></span>
+      </div>
+      <div id="scopeBreakdown" style="margin-top:10px; display:none;"></div>
+    </div>
+
+    <div class="tile-grid">
+      <button class="tile" onclick="switchTab('hsn')">
+        <div class="tile-ico ico-purple">🏷️</div>
+        <div class="tile-txt"><b>HSN Master</b><span id="tileHsnCount">4 codes</span></div>
+      </button>
+      <button class="tile" onclick="switchTab('ledger')">
+        <div class="tile-ico ico-amber">📒</div>
+        <div class="tile-txt"><b>Doc Ledger</b><span id="tileLedgerCount">0 periods</span></div>
+      </button>
+      <button class="tile" onclick="switchTab('portal')">
+        <div class="tile-ico ico-green">📊</div>
+        <div class="tile-txt"><b>Portal Tables</b><span>7, 12, 13, 14(a)</span></div>
+      </button>
+      <button class="tile" onclick="switchTab('export')">
+        <div class="tile-ico ico-blue">📤</div>
+        <div class="tile-txt"><b>Export Files</b><span>JSON, Excel, PDF</span></div>
+      </button>
+    </div>
+
+    <!-- Step 1: Upload Sheets + Business Excel Format -->
+    <div class="card">
+      <div class="sec-title">
+        <span>1. Upload Monthly Sheets</span>
+        <span class="badge b-info" id="quickClientBadge">Client</span>
+      </div>
+
+      <!-- Download Simple Business Excel Format -->
+      <div class="template-bar">
+        <div>
+          <b>Non-Meesho / Other Business?</b>
+          <span>Download simple Excel format, fill data & upload below</span>
+        </div>
+        <button class="template-btn" onclick="downloadBusinessTemplate()">📥 Format</button>
+      </div>
+
+      <div class="form-grid" style="margin-bottom:6px;">
+        <div class="field" style="margin-bottom:6px;">
+          <label>Tax Month</label>
+          <select id="inpMonth" onchange="saveActiveClientFields(); updateNumberingUI(); onPeriodChange();"></select>
+        </div>
+        <div class="field" style="margin-bottom:6px;">
+          <label>Tax Year</label>
+          <input id="inpYear" type="number" min="2017" max="2050" oninput="saveActiveClientFields(); updateNumberingUI(); onPeriodChange();" />
+        </div>
+      </div>
+
+      <!-- Sales File Box + Remove Button -->
+      <div class="upload-wrap" id="salesDrop">
+        <label class="upload-click">
+          <input type="file" id="salesFiles" accept=".xlsx,.xls,.csv" multiple onchange="handleFileSelect('sales')" />
+          <div class="upload-info">
+            <b>Sales File(s) *</b>
+            <span id="salesFileLabel">Tap to select Meesho or Business Excel sheet(s)</span>
+          </div>
+          <span class="upload-btn">Browse</span>
+        </label>
+        <button class="remove-file-btn" title="Remove Sales file(s)" onclick="removeUploadedFile('sales')">✕ Remove</button>
+      </div>
+
+      <!-- Returns File Box + Remove Button -->
+      <div class="upload-wrap" id="retDrop">
+        <label class="upload-click">
+          <input type="file" id="returnFiles" accept=".xlsx,.xls,.csv" multiple onchange="handleFileSelect('returns')" />
+          <div class="upload-info">
+            <b>Sales Return File(s) (Optional)</b>
+            <span id="retFileLabel">Tap to select sales-return sheet(s)</span>
+          </div>
+          <span class="upload-btn">Browse</span>
+        </label>
+        <button class="remove-file-btn" title="Remove Returns file(s)" onclick="removeUploadedFile('returns')">✕ Remove</button>
+      </div>
+
+      <!-- Invoice & Credit Note Numbering (Auto / Manual) -->
+      <div class="mode-box">
+        <div class="mode-top">
+          <b>Invoice Starting No.</b>
+          <div class="mode-switch">
+            <button id="btnInvAuto" class="active" onclick="setNumMode('inv','auto')">Auto</button>
+            <button id="btnInvManual" onclick="setNumMode('inv','manual')">Manual</button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field" style="margin-bottom:0;">
+            <label>Starting Number</label>
+            <input id="inpInvStartNum" type="number" min="1" value="1" oninput="saveActiveClientFields(); updateNumberingUI();" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>Cancelled (extra)</label>
+            <input id="inpInvCancel" type="number" min="0" value="0" oninput="saveActiveClientFields()" />
+          </div>
+        </div>
+        <div class="preview-chip" id="invPreviewChip">Starts at: 26-27-INV-001</div>
+      </div>
+
+      <div class="mode-box">
+        <div class="mode-top">
+          <b>Credit Note Starting No.</b>
+          <div class="mode-switch">
+            <button id="btnCnAuto" class="active" onclick="setNumMode('cn','auto')">Auto</button>
+            <button id="btnCnManual" onclick="setNumMode('cn','manual')">Manual</button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field" style="margin-bottom:0;">
+            <label>Starting Number</label>
+            <input id="inpCnStartNum" type="number" min="1" value="1" oninput="saveActiveClientFields(); updateNumberingUI();" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>Cancelled (extra)</label>
+            <input id="inpCnCancel" type="number" min="0" value="0" oninput="saveActiveClientFields()" />
+          </div>
+        </div>
+        <div class="preview-chip" id="cnPreviewChip">Starts at: 26-27-CRN-001</div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <button class="btn-primary" onclick="runGSTR1()">🚀 Generate GSTR-1 (JSON + Excel + PDF)</button>
+      </div>
+    </div>
+
+    <!-- Saved Client Settings (Collapsible) -->
+    <div class="card">
+      <details id="clientSettingsDetails">
+        <summary>⚙️ Saved Client Profile & Formats (Auto-saved)</summary>
+        <p class="hint" style="margin:6px 0 10px;">Saved automatically per client. Set once and reuse every month.</p>
+        <div class="form-grid">
+          <div class="field full">
+            <label>GSTIN *</label>
+            <input id="inpGstin" placeholder="e.g. 07ABCDE1234F1Z5" maxlength="15" style="text-transform:uppercase" oninput="saveActiveClientFields(); updateNumberingUI();" />
+          </div>
+          <div class="field full">
+            <label>Trade / Client Name *</label>
+            <input id="inpTradeName" placeholder="Business / Client Name" oninput="saveActiveClientFields()" />
+          </div>
+          <div class="field">
+            <label>Prev FY Turnover (gt)</label>
+            <input id="inpGt" type="number" step="0.01" value="0" oninput="saveActiveClientFields()" />
+          </div>
+          <div class="field">
+            <label>Apr–Prev Month (cur_gt)</label>
+            <input id="inpCurGt" type="number" step="0.01" value="0" oninput="saveActiveClientFields()" />
+          </div>
+          <div class="field full">
+            <label>Invoice Format</label>
+            <input id="inpInvFmt" value="26-27-INV-{n:03d}" oninput="saveActiveClientFields(); updateNumberingUI();" />
+          </div>
+          <div class="field full">
+            <label>Credit Note Format</label>
+            <input id="inpCnFmt" value="26-27-CRN-{n:03d}" oninput="saveActiveClientFields(); updateNumberingUI();" />
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <!-- Activity Log -->
+    <div class="card">
+      <div class="sec-title">Run Log</div>
+      <div class="log-box" id="logBox">Ready. Select a client, upload Sales/Returns Excel files, and tap Generate.</div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: PORTAL & CHECKS ==================== -->
+  <section id="view-portal" class="view">
+    <div class="subtabs">
+      <button class="subtab active" data-sub="t7" onclick="switchPortalSub('t7', this)">Table 7 (B2CS)</button>
+      <button class="subtab" data-sub="t12" onclick="switchPortalSub('t12', this)">Table 12 (HSN)</button>
+      <button class="subtab" data-sub="t13" onclick="switchPortalSub('t13', this)">Table 13 (Docs)</button>
+      <button class="subtab" data-sub="t14" onclick="switchPortalSub('t14', this)">Table 14(a) (ECO)</button>
+      <button class="subtab" data-sub="checks" onclick="switchPortalSub('checks', this)">Checks & Errors</button>
+      <button class="subtab" data-sub="analysis" onclick="switchPortalSub('analysis', this)">Analysis</button>
+    </div>
+    <div id="portal-content">
+      <div class="card empty-state">Generate GSTR-1 on the Home tab first to view portal tables, checks, and analysis.</div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: HSN MASTER ==================== -->
+  <section id="view-hsn" class="view">
+    <div class="card">
+      <div class="sec-title">
+        <span>Client HSN Master</span>
+        <div class="btn-row">
+          <label class="btn-outline" style="cursor:pointer;">
+            Import CSV
+            <input type="file" accept=".csv" style="display:none" onchange="importHsnCsv(event)" />
+          </label>
+          <button class="btn-outline" onclick="exportHsnCsv()">Export CSV</button>
+        </div>
+      </div>
+      <div class="form-grid" style="margin-bottom:8px;">
+        <div class="field">
+          <label>HSN Code</label>
+          <input id="newHsnCode" placeholder="e.g. 6404" />
+        </div>
+        <div class="field">
+          <label>UQC (Unit)</label>
+          <input id="newHsnUqc" placeholder="PRS / NOS / PCS" value="NOS" style="text-transform:uppercase" />
+        </div>
+        <div class="field full">
+          <label>Description</label>
+          <input id="newHsnDesc" placeholder="e.g. FOOTWEAR" style="text-transform:uppercase" />
+        </div>
+      </div>
+      <button class="btn-primary" style="padding:10px; font-size:13.5px;" onclick="addOrUpdateHsn()">+ Save HSN Code</button>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">Saved HSN Codes (This Client)</div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>HSN</th><th>Description</th><th>UQC</th><th class="num">Action</th></tr>
+          </thead>
+          <tbody id="hsnTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: DOC LEDGER & RECORD ==================== -->
+  <section id="view-ledger" class="view">
+    <div class="card">
+      <div class="sec-title">
+        <span>Document Number Ledger</span>
+        <div class="btn-row">
+          <label class="btn-outline" style="cursor:pointer;">
+            Import JSON
+            <input type="file" accept=".json" style="display:none" onchange="importLedgerJson(event)" />
+          </label>
+          <button class="btn-outline" onclick="exportLedgerJson()">Export JSON</button>
+        </div>
+      </div>
+      <p class="hint" style="margin-top:0;">Tracks last invoice & credit note number per month so Auto mode continues seamlessly (e.g. Oct 07 → Nov 08).</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>Period</th><th>Invoices</th><th>Credit Notes</th><th class="num">Del</th></tr>
+          </thead>
+          <tbody id="ledgerTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">
+        <span>Monthly Filing Record</span>
+        <button class="btn-outline" onclick="downloadRecordXlsx()">Record .xlsx</button>
+      </div>
+      <p class="hint" style="margin-top:0;">Tap any month to open its dashboard, or update Filing Status / Filed On / ARN / Remarks.</p>
+      <div id="recordList"></div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 5: EXPORT ==================== -->
+  <section id="view-export" class="view">
+    <div class="card">
+      <div class="sec-title">
+        <span>📁 Designated Save Folder (PC)</span>
+        <button class="btn-outline" onclick="openDesktopExportFolder()">Open Folder ↗</button>
+      </div>
+      <div class="field" style="margin-bottom:8px;">
+        <label>Output Folder Path</label>
+        <div style="display:flex; gap:8px;">
+          <input id="inpSaveFolder" placeholder="e.g. D:\GST Studio" oninput="saveExportSettings()" />
+          <button class="btn-secondary" style="white-space:nowrap;" onclick="pickDesktopFolder()">Browse Folder...</button>
+        </div>
+      </div>
+      <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:600; color:#334155; margin-bottom:6px; cursor:pointer;">
+        <input type="checkbox" id="chkClientSubfolder" checked onchange="saveExportSettings()" style="width:16px; height:16px;" />
+        Create separate subfolder for each client
+      </label>
+      <input type="checkbox" id="chkAutoShare" style="display:none;" />
+      <div class="preview-chip" id="saveFolderPreview" style="display:block; word-break:break-all;">📂 —</div>
+      <div id="lastSavedBox" class="chk-item" style="display:none; margin-top:10px; margin-bottom:0; background:#f0fdfa; border-color:#99f6e4;"></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">Download & View Output Files</div>
+      <p class="hint" style="margin-top:0;" id="exportPeriodHint">Select a generated month to export JSON, Excel, or PDF.</p>
+
+      <div id="exportGuard" class="chk-item" style="display:none;"></div>
+
+      <div style="display:flex; flex-direction:column; gap:10px; margin-top:10px;">
+        <button class="btn-primary" onclick="downloadPortalJson()">📄 1. Download GST Portal JSON</button>
+        <button class="btn-primary" style="background:linear-gradient(135deg,#15803d,#0f766e);" onclick="downloadSummaryXlsx()">📊 2. Download Summary Workbook (.xlsx)</button>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button class="btn-primary" style="background:linear-gradient(135deg,#b91c1c,#dc2626); font-size:13.5px; padding:12px 10px;" onclick="exportSummaryPdf('download')">📕 3. Download PDF</button>
+          <button class="btn-primary" style="background:linear-gradient(135deg,#7c2d12,#c2410c); font-size:13.5px; padding:12px 10px;" onclick="exportSummaryPdf('view')">👁️ View Summary PDF</button>
+        </div>
+        <button class="btn-primary" style="background:linear-gradient(135deg,#4338ca,#1d4ed8);" onclick="downloadRecordXlsx()">🗂️ 4. Save Monthly Record (.xlsx)</button>
+        <button class="btn-primary" style="background:linear-gradient(135deg,#0f172a,#334155);" onclick="saveAllFourFiles()">⚡ Save ALL 4 Files to Folder</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">
+        <span>JSON Preview</span>
+        <button class="btn-outline" onclick="copyJson()">Copy JSON</button>
+      </div>
+      <div class="log-box" id="jsonPreview" style="max-height:260px;">Generate GSTR-1 first to preview JSON.</div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Bottom Nav -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-tab="home" onclick="switchTab('home')"><span class="ico">🏠</span>Home</button>
+  <button class="nav-btn" data-tab="portal" onclick="switchTab('portal')"><span class="ico">📋</span>Portal</button>
+  <button class="nav-btn" data-tab="hsn" onclick="switchTab('hsn')"><span class="ico">🏷️</span>HSN</button>
+  <button class="nav-btn" data-tab="ledger" onclick="switchTab('ledger')"><span class="ico">📒</span>Ledger</button>
+  <button class="nav-btn" data-tab="export" onclick="switchTab('export')"><span class="ico">📤</span>Export</button>
+</nav>
+
+<!-- Confirmation Modal -->
+<div id="confirmModal" class="modal-backdrop">
+  <div class="modal">
+    <h3>⚠️ Please Confirm</h3>
+    <ul id="confirmList"></ul>
+    <div class="btn-row" style="justify-content:flex-end;">
+      <button class="btn-secondary" onclick="resolveConfirm(false)">Cancel</button>
+      <button class="btn-primary" style="width:auto; padding:9px 18px; font-size:13.5px;" onclick="resolveConfirm(true)">Continue Anyway</button>
+    </div>
+  </div>
+</div>
+
+<!-- Manage Clients Modal -->
+<div id="clientsModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="sec-title" style="margin-bottom:10px;">
+      <span>👥 Manage Clients</span>
+      <button class="btn-outline" onclick="closeModal('clientsModal')">Close</button>
+    </div>
+    <div class="btn-row" style="margin-bottom:12px;">
+      <button class="btn-primary" style="width:auto; padding:8px 14px; font-size:12.5px;" onclick="openNewClientModal()">+ Add New Client</button>
+      <button class="btn-outline" onclick="backupAllData()">⬇️ Backup All</button>
+      <label class="btn-outline" style="cursor:pointer;">
+        ⬆️ Restore
+        <input type="file" accept=".json" style="display:none" onchange="restoreAllData(event)" />
+      </label>
+    </div>
+    <div id="clientsModalList"></div>
+  </div>
+</div>
+
+<!-- Add New Client Modal -->
+<div id="newClientModal" class="modal-backdrop">
+  <div class="modal">
+    <h3>➕ Add New Client</h3>
+    <p class="hint" style="margin-top:0;">Invoice & Credit Note numbering starts at 01 by default (changeable anytime).</p>
+    <div class="form-grid">
+      <div class="field full">
+        <label>Client / Trade Name *</label>
+        <input id="ncName" placeholder="e.g. Sharma Enterprises" />
+      </div>
+      <div class="field full">
+        <label>GSTIN *</label>
+        <input id="ncGstin" placeholder="e.g. 07ABCDE1234F1Z5" maxlength="15" style="text-transform:uppercase" />
+      </div>
+      <div class="field">
+        <label>Invoice Format</label>
+        <input id="ncInvFmt" value="26-27-INV-{n:03d}" />
+      </div>
+      <div class="field">
+        <label>Credit Note Format</label>
+        <input id="ncCnFmt" value="26-27-CRN-{n:03d}" />
+      </div>
+      <div class="field">
+        <label>Start Invoice #</label>
+        <input id="ncInvStart" type="number" min="1" value="1" />
+      </div>
+      <div class="field">
+        <label>Start CRN #</label>
+        <input id="ncCnStart" type="number" min="1" value="1" />
+      </div>
+      <div class="field">
+        <label>Prev FY Turnover (gt)</label>
+        <input id="ncGt" type="number" value="0" />
+      </div>
+      <div class="field">
+        <label>Apr–Prev Month (cur_gt)</label>
+        <input id="ncCurGt" type="number" value="0" />
+      </div>
+    </div>
+    <div class="btn-row" style="justify-content:flex-end; margin-top:8px;">
+      <button class="btn-secondary" onclick="closeModal('newClientModal')">Cancel</button>
+      <button class="btn-primary" style="width:auto; padding:9px 18px; font-size:13.5px;" onclick="createNewClient()">Save Client</button>
+    </div>
+  </div>
+</div>
+
+<!-- PDF View Modal -->
+<div id="pdfPreviewModal" class="modal-backdrop">
+  <div class="modal" style="max-width:540px; padding:12px;">
+    <div class="sec-title" style="margin-bottom:8px;">
+      <span>📕 Summary PDF Preview</span>
+      <div class="btn-row">
+        <button class="btn-primary" style="width:auto; padding:6px 12px; font-size:12px;" onclick="exportSummaryPdf('download')">Download</button>
+        <button class="btn-outline" onclick="closeModal('pdfPreviewModal')">Close</button>
+      </div>
+    </div>
+    <iframe id="pdfFrame" style="width:100%; height:68vh; border:1px solid var(--border); border-radius:10px; background:#f8fafc;"></iframe>
+  </div>
+</div>
+
+<script>
+/* ================================================================
+   SPLASH SCREEN CONTROL
+   ================================================================ */
+function dismissSplash() {
+  const s = document.getElementById("splashScreen");
+  if (s) s.classList.add("hide");
+}
+setTimeout(dismissSplash, 2150);
+
+/* ================================================================
+   CONSTANTS
+   ================================================================ */
+const STATES = {
+  "01": "JAMMU AND KASHMIR", "02": "HIMACHAL PRADESH", "03": "PUNJAB", "04": "CHANDIGARH",
+  "05": "UTTARAKHAND", "06": "HARYANA", "07": "DELHI", "08": "RAJASTHAN", "09": "UTTAR PRADESH",
+  "10": "BIHAR", "11": "SIKKIM", "12": "ARUNACHAL PRADESH", "13": "NAGALAND", "14": "MANIPUR",
+  "15": "MIZORAM", "16": "TRIPURA", "17": "MEGHALAYA", "18": "ASSAM", "19": "WEST BENGAL",
+  "20": "JHARKHAND", "21": "ODISHA", "22": "CHHATTISGARH", "23": "MADHYA PRADESH", "24": "GUJARAT",
+  "26": "DADRA AND NAGAR HAVELI AND DAMAN AND DIU", "27": "MAHARASHTRA", "29": "KARNATAKA",
+  "30": "GOA", "31": "LAKSHADWEEP", "32": "KERALA", "33": "TAMIL NADU", "34": "PUDUCHERRY",
+  "35": "ANDAMAN AND NICOBAR ISLANDS", "36": "TELANGANA", "37": "ANDHRA PRADESH", "38": "LADAKH"
+};
+const ALIASES = {
+  "ORISSA": "21", "PONDICHERRY": "34", "UTTARANCHAL": "05", "DAMAN AND DIU": "26",
+  "DADRA AND NAGAR HAVELI": "26", "JAMMU AND KASHMIR": "01", "ANDAMAN AND NICOBAR": "35",
+  "NEW DELHI": "07", "UP": "09", "MP": "23", "WB": "19", "TN": "33", "MH": "27", "GJ": "24", "RJ": "08", "HR": "06", "PB": "03", "KA": "29", "KL": "32", "AP": "37", "TS": "36"
+};
+function normState(s) {
+  return String(s == null ? "" : s).toUpperCase().replace(/&/g, " AND ").replace(/\s+/g, " ").trim();
+}
+const NAME2CODE = {};
+for (const [k, v] of Object.entries(STATES)) {
+  NAME2CODE[normState(v)] = k;
+  NAME2CODE[k] = k; // also accept state code like "07"
+}
+Object.assign(NAME2CODE, ALIASES);
+
+const GSTIN_RE = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December"
+];
+const TOL = 0.05;
+const TOL2 = 1.00;
+const DB_KEY = "gst_studio_db_v3";
+
+const DEFAULT_HSN = {
+  "6402": { desc: "FOOTWEAR", uqc: "PRS" },
+  "6404": { desc: "FOOTWEAR", uqc: "PRS" },
+  "640411": { desc: "FOOTWEAR", uqc: "PRS" },
+  "640419": { desc: "FOOTWEAR", uqc: "PRS" }
+};
+
+/* ================================================================
+   PERSISTENT MULTI-CLIENT DATABASE (Resumes exact state on reopen)
+   ================================================================ */
+let db = {
+  activeClientId: null,
+  ui: { activeTab: "home", summaryScope: "monthly", portalSub: "t7" },
+  exportSettings: { folderName: "GST Studio", clientSubfolder: true, autoShare: false },
+  clients: {}
+};
+let lastSavedFile = null;
+let salesRawRows = [];
+let returnRawRows = [];
+let salesFileName = "";
+let retFileName = "";
+let activeResult = null;
+let activeRawD = null;
+let pendingConfirmResolver = null;
+let lastPdfBlobUrl = null;
+
+function createBlankClientObj({ id, trade_name, gstin, inv_fmt, cn_fmt, inv_start_num, cn_start_num, gt, cur_gt }) {
+  const now = new Date();
+  const prevMonth = now.getMonth() === 0 ? 12 : now.getMonth();
+  const prevYear = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+  const invStart = Math.max(1, parseInt(inv_start_num || 1, 10));
+  const cnStart = Math.max(1, parseInt(cn_start_num || 1, 10));
+  return {
+    id: id || ("cli_" + Date.now() + "_" + Math.floor(Math.random() * 1000)),
+    trade_name: trade_name || "Default Client",
+    gstin: (gstin || "").toUpperCase(),
+    month: prevMonth,
+    year: prevYear,
+    gt: gt || 0,
+    cur_gt: cur_gt || 0,
+    inv_fmt: inv_fmt || "26-27-INV-{n:03d}",
+    inv_mode: invStart > 1 ? "manual" : "auto",
+    inv_manual_start: invStart,
+    inv_cancel: 0,
+    cn_fmt: cn_fmt || "26-27-CRN-{n:03d}",
+    cn_mode: cnStart > 1 ? "manual" : "auto",
+    cn_manual_start: cnStart,
+    cn_cancel: 0,
+    hsn_master: JSON.parse(JSON.stringify(DEFAULT_HSN)),
+    doc_ledger: {},
+    records: {},
+    runs: {},
+    pendingUploads: { salesName: "", salesRows: [], retName: "", retRows: [] }
+  };
+}
+
+function loadDB() {
+  try {
+    const raw = localStorage.getItem(DB_KEY) || localStorage.getItem("gstr1_multiclient_db_v2");
+    if (raw) {
+      db = JSON.parse(raw);
+    }
+  } catch (e) {}
+  if (!db.ui) db.ui = { activeTab: "home", summaryScope: "monthly", portalSub: "t7" };
+  if (!db.exportSettings) db.exportSettings = { folderName: "GST Studio", clientSubfolder: true, autoShare: false };
+  if (!db.clients || !Object.keys(db.clients).length) {
+    const c = createBlankClientObj({ trade_name: "Default Client", gstin: "" });
+    db.clients = { [c.id]: c };
+    db.activeClientId = c.id;
+    saveDB();
+  }
+  if (!db.activeClientId || !db.clients[db.activeClientId]) {
+    db.activeClientId = Object.keys(db.clients)[0];
+  }
+  // Ensure new fields exist on migrated clients
+  for (const c of Object.values(db.clients)) {
+    if (!c.inv_mode) c.inv_mode = "auto";
+    if (!c.cn_mode) c.cn_mode = "auto";
+    if (!c.inv_manual_start) c.inv_manual_start = 1;
+    if (!c.cn_manual_start) c.cn_manual_start = 1;
+    if (!c.pendingUploads) c.pendingUploads = { salesName: "", salesRows: [], retName: "", retRows: [] };
+  }
+}
+
+function saveDB() {
+  try {
+    localStorage.setItem(DB_KEY, JSON.stringify(db));
+  } catch (e) {
+    for (const c of Object.values(db.clients)) {
+      if (c.pendingUploads) { c.pendingUploads.salesRows = []; c.pendingUploads.retRows = []; }
+    }
+    try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch (e2) {}
+  }
+  if (window.gstDesktop && window.gstDesktop.saveDB) {
+    window.gstDesktop.saveDB(db).catch(() => {});
+  }
+}
+
+function getClient() { return db.clients[db.activeClientId]; }
+
+/* ================================================================
+   HELPERS
+   ================================================================ */
+function r2(n) { return Math.round((Number(n) + Number.EPSILON) * 100) / 100; }
+function fmtINR(n) {
+  const num = Number(n) || 0;
+  return "₹" + num.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function fmtINRPlain(n) {
+  const num = Number(n) || 0;
+  return "Rs. " + num.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function fmtNum(n) {
+  return (Number(n) || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+function logLine(msg, clear = false) {
+  const el = document.getElementById("logBox");
+  if (clear) el.textContent = "";
+  el.textContent += (el.textContent ? "\n" : "") + msg;
+  el.scrollTop = el.scrollHeight;
+}
+function parseFmt(fmt) {
+  const m = String(fmt || "").match(/^(.*?)\{n(?::0?(\d+)d)?\}(.*)$/);
+  if (!m) throw new Error(`Document number format '${fmt}' not understood. Use e.g. 26-27-INV-{n:03d}`);
+  return { pre: m[1], dig: m[2] ? parseInt(m[2], 10) : 1, suf: m[3] };
+}
+function formatSeries(fmt, n) {
+  const { pre, dig, suf } = parseFmt(fmt);
+  const s = pre + String(Math.trunc(n)).padStart(dig, "0") + suf;
+  if (s.length > 16) throw new Error(`Document number '${s}' is longer than 16 characters (GST limit).`);
+  return s;
+}
+function parseExcelDate(v) {
+  if (v == null || v === "") return null;
+  if (v instanceof Date && !isNaN(v)) return v;
+  if (typeof v === "number" && v > 20000) {
+    return new Date(Math.floor(v - 25569) * 86400 * 1000);
+  }
+  const d = new Date(v);
+  return isNaN(d) ? null : d;
+}
+function fmtDateISO(d) {
+  if (!d) return "";
+  const dt = d instanceof Date ? d : new Date(d);
+  if (isNaN(dt)) return "";
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+}
+function fmtDateShort(d) {
+  if (!d) return "";
+  const dt = d instanceof Date ? d : new Date(d);
+  if (isNaN(dt)) return "";
+  const mon = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][dt.getMonth()];
+  return `${String(dt.getDate()).padStart(2,"0")}-${mon}-${dt.getFullYear()}`;
+}
+function getFY(month, year) {
+  const startY = month >= 4 ? year : year - 1;
+  return `${startY}-${String(startY + 1).slice(-2)}`;
+}
+function makeFP(month, year) { return `${String(month).padStart(2, "0")}${year}`; }
+function fpSortKey(fp) { return parseInt(fp.slice(2), 10) * 100 + parseInt(fp.slice(0, 2), 10); }
+function openModal(id) { document.getElementById(id).classList.add("open"); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+/* ================================================================
+   INVOICE & CREDIT NOTE AUTO / MANUAL CONTINUITY
+   ================================================================ */
+function suggestStart(ledger, kind, fmt, month, year) {
+  const key = `${year}-${String(month).padStart(2, "0")}`;
+  const cur = ledger[key];
+  if (cur && cur[`${kind}_fmt`] === fmt) {
+    return { start: cur[`${kind}_from`], note: null, fromPrev: false };
+  }
+  const prev = Object.entries(ledger).filter(([k, v]) => k < key && v[`${kind}_fmt`] === fmt);
+  if (!prev.length) return { start: 1, note: null, fromPrev: false };
+  prev.sort((a, b) => a[0].localeCompare(b[0]));
+  const [k, v] = prev[prev.length - 1];
+  const [py, pm] = k.split("-").map(Number);
+  let note = null;
+  if ((year * 12 + month) - (py * 12 + pm) > 1) {
+    note = `Last recorded period for '${fmt}' is ${MONTHS[pm - 1]} ${py}, but you selected ${MONTHS[month - 1]} ${year}. Numbering continues from ${v[kind + "_to"] + 1}.`;
+  }
+  return { start: v[`${kind}_to`] + 1, note, fromPrev: true, prevLabel: `${MONTHS[pm - 1].slice(0,3)} ${py} ended at ${v[kind + "_to"]}` };
+}
+
+function setNumMode(kind, mode) {
+  const c = getClient();
+  c[`${kind}_mode`] = mode;
+  if (mode === "manual") {
+    const curVal = parseInt(document.getElementById(kind === "inv" ? "inpInvStartNum" : "inpCnStartNum").value, 10);
+    c[`${kind}_manual_start`] = Math.max(1, isNaN(curVal) ? 1 : curVal);
+  }
+  saveDB();
+  updateNumberingUI();
+}
+
+function updateNumberingUI() {
+  const c = getClient();
+  const ledger = c.doc_ledger || {};
+  const month = parseInt(document.getElementById("inpMonth").value, 10) || 1;
+  const year = parseInt(document.getElementById("inpYear").value, 10) || 2026;
+
+  for (const kind of ["inv", "cn"]) {
+    const isInv = kind === "inv";
+    const mode = c[`${kind}_mode`] || "auto";
+    const fmt = document.getElementById(isInv ? "inpInvFmt" : "inpCnFmt").value.trim();
+    const inp = document.getElementById(isInv ? "inpInvStartNum" : "inpCnStartNum");
+    const chip = document.getElementById(isInv ? "invPreviewChip" : "cnPreviewChip");
+
+    document.getElementById(isInv ? "btnInvAuto" : "btnCnAuto").classList.toggle("active", mode === "auto");
+    document.getElementById(isInv ? "btnInvManual" : "btnCnManual").classList.toggle("active", mode === "manual");
+
+    let startNum = 1;
+    let extraNote = "";
+    if (mode === "auto") {
+      inp.disabled = true;
+      try {
+        const res = suggestStart(ledger, kind, fmt, month, year);
+        startNum = res.start;
+        extraNote = res.fromPrev ? ` (${res.prevLabel})` : " (New series → 01)";
+      } catch (e) { startNum = 1; }
+      inp.value = startNum;
+    } else {
+      inp.disabled = false;
+      startNum = Math.max(1, parseInt(inp.value, 10) || c[`${kind}_manual_start`] || 1);
+      extraNote = " (Manual)";
+    }
+
+    try {
+      chip.textContent = `Starts at: ${formatSeries(fmt, startNum)}${extraNote}`;
+    } catch (e) {
+      chip.textContent = `Check format (${e.message})`;
+    }
+  }
+}
+
+/* ================================================================
+   SIMPLE BUSINESS EXCEL TEMPLATE (Download + Universal Mapper)
+   ================================================================ */
+function writeXlsxNative(wb, filename) {
+  const wbout = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+  const blob = new Blob([wbout], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  downloadBlob(blob, filename);
+}
+
+function downloadBusinessTemplate() {
+  const wb = XLSX.utils.book_new();
+  const salesSheet = [
+    ["Invoice No", "Date", "HSN Code", "Qty", "GST Rate", "Taxable Value", "Tax Amount", "Invoice Value", "Customer State", "ECO GSTIN"],
+    ["INV-001", "2026-10-05", "6404", 2, 12, 1000, 120, 1120, "DELHI", ""],
+    ["INV-002", "2026-10-12", "6402", 1, 12, 500, "", "", "MAHARASHTRA", ""]
+  ];
+  const returnsSheet = [
+    ["Invoice No", "Date", "Return Date", "HSN Code", "Qty", "GST Rate", "Taxable Value", "Tax Amount", "Invoice Value", "Customer State", "ECO GSTIN"],
+    ["INV-002", "2026-10-12", "2026-10-18", "6402", 1, 12, 500, "", "", "MAHARASHTRA", ""]
+  ];
+  const guideSheet = [
+    ["GST STUDIO — SIMPLE BUSINESS EXCEL FORMAT"],
+    [""],
+    ["How to fill this Excel file:"],
+    ["1. Enter all outward B2C sales in the 'Sales' sheet (delete the 2 example rows first)."],
+    ["2. Enter any sales returns / credit notes in the 'Returns' sheet (optional)."],
+    ["3. Required columns: Invoice No, Date (YYYY-MM-DD), HSN Code, Qty, GST Rate, Taxable Value, Customer State."],
+    ["4. Tax Amount & Invoice Value are OPTIONAL — if left blank, GST Studio auto-calculates them."],
+    ["5. ECO GSTIN is OPTIONAL — leave blank for direct (non-Meesho / non-marketplace) businesses."],
+    ["6. Upload this file in GST Studio under Sales (and under Returns if you filled the Returns sheet)."]
+  ];
+  const wsS = XLSX.utils.aoa_to_sheet(salesSheet);
+  wsS["!cols"] = [{wch:14},{wch:13},{wch:11},{wch:7},{wch:10},{wch:14},{wch:12},{wch:14},{wch:18},{wch:18}];
+  const wsR = XLSX.utils.aoa_to_sheet(returnsSheet);
+  wsR["!cols"] = [{wch:14},{wch:13},{wch:13},{wch:11},{wch:7},{wch:10},{wch:14},{wch:12},{wch:14},{wch:18},{wch:18}];
+  const wsG = XLSX.utils.aoa_to_sheet(guideSheet);
+  wsG["!cols"] = [{wch:86}];
+  XLSX.utils.book_append_sheet(wb, wsS, "Sales");
+  XLSX.utils.book_append_sheet(wb, wsR, "Returns");
+  XLSX.utils.book_append_sheet(wb, wsG, "Instructions");
+  writeXlsxNative(wb, "GST_Studio_Business_Template.xlsx");
+  toast("Downloaded GST_Studio_Business_Template.xlsx");
+}
+
+function mapFriendlyRow(rawObj, fileName) {
+  const m = {};
+  for (const [k, v] of Object.entries(rawObj)) {
+    m[String(k).trim().toLowerCase().replace(/\s+/g, " ")] = v;
+  }
+  const pick = (...keys) => {
+    for (const k of keys) if (m[k] !== undefined && m[k] !== "") return m[k];
+    return "";
+  };
+  const subOrder = pick("sub_order_num", "invoice no", "invoice_no", "order no", "order_no", "invoice / order no", "bill no");
+  const orderDate = pick("order_date", "date", "invoice date", "date (yyyy-mm-dd)", "bill date");
+  const retDate = pick("cancel_return_date", "return date", "return_date", "credit note date");
+  const hsn = pick("hsn_code", "hsn code", "hsn", "hsn/sac");
+  const qty = pick("quantity", "qty", "nos", "units");
+  const rate = pick("gst_rate", "gst rate", "gst rate %", "rate", "tax rate", "gst %");
+  const taxable = pick("total_taxable_sale_value", "taxable value", "taxable_value", "taxable", "taxable amount");
+  let taxAmt = pick("tax_amount", "tax amount", "tax amount (optional)", "gst amount", "tax");
+  let invVal = pick("total_invoice_value", "invoice value", "invoice value (optional)", "total value", "bill value");
+  const state = pick("end_customer_state_new", "customer state", "state", "place of supply", "pos", "customer_state");
+  const eco = pick("eco_tcs_gstin", "eco gstin", "eco gstin (optional)", "eco_gstin");
+
+  // Auto-calculate tax & invoice value if omitted in simple business template
+  const txNum = Number(taxable) || 0;
+  const rtNum = Number(rate) || 0;
+  if (taxAmt === "" && taxable !== "") taxAmt = r2(txNum * rtNum / 100);
+  if (invVal === "" && taxable !== "") invVal = r2(txNum + (Number(taxAmt) || 0));
+
+  return {
+    sub_order_num: subOrder,
+    order_date: orderDate,
+    cancel_return_date: retDate,
+    hsn_code: hsn,
+    quantity: qty === "" ? 1 : qty,
+    gst_rate: rate,
+    total_taxable_sale_value: taxable,
+    tax_amount: taxAmt,
+    total_invoice_value: invVal,
+    end_customer_state_new: state,
+    eco_tcs_gstin: eco,
+    month_number: m["month_number"],
+    gstin: m["gstin"],
+    source_file: fileName
+  };
+}
+
+async function parseExcelFiles(fileList, kind) {
+  const label = kind === "sales" ? "Sales" : "Returns";
+  const allRows = [];
+  for (const file of fileList) {
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(buf, { type: "array", cellDates: true });
+    let sheetsToRead = wb.SheetNames.filter(n => n.toLowerCase() !== "instructions");
+    // If user uploaded the combined Business Template, pick matching sheet automatically
+    if (kind === "sales" && sheetsToRead.some(n => n.toLowerCase() === "sales")) {
+      sheetsToRead = sheetsToRead.filter(n => n.toLowerCase() === "sales");
+    } else if (kind === "returns" && sheetsToRead.some(n => n.toLowerCase() === "returns")) {
+      sheetsToRead = sheetsToRead.filter(n => n.toLowerCase() === "returns");
+    }
+
+    for (const shName of sheetsToRead) {
+      const ws = wb.Sheets[shName];
+      const raw = XLSX.utils.sheet_to_json(ws, { defval: "" });
+      if (!raw.length) continue;
+      for (const obj of raw) {
+        const mapped = mapFriendlyRow(obj, file.name);
+        if (!mapped.sub_order_num && !mapped.total_taxable_sale_value && !mapped.hsn_code) continue;
+        if (mapped.hsn_code === "" || mapped.end_customer_state_new === "") {
+          throw new Error(`${label} file '${file.name}' (sheet '${shName}') is missing HSN Code or Customer State on some rows.`);
+        }
+        allRows.push(mapped);
+      }
+    }
+  }
+  return allRows;
+}
+
+async function handleFileSelect(kind) {
+  const input = document.getElementById(kind === "sales" ? "salesFiles" : "returnFiles");
+  const files = Array.from(input.files || []);
+  if (!files.length) return;
+  try {
+    const rows = await parseExcelFiles(files, kind);
+    const names = files.map(f => f.name).join(", ");
+    if (kind === "sales") {
+      salesRawRows = rows;
+      salesFileName = `${names} (${rows.length} rows)`;
+    } else {
+      returnRawRows = rows;
+      retFileName = `${names} (${rows.length} rows)`;
+    }
+    const c = getClient();
+    c.pendingUploads = {
+      salesName: salesFileName,
+      salesRows: salesRawRows.length <= 2500 ? salesRawRows : [],
+      retName: retFileName,
+      retRows: returnRawRows.length <= 2500 ? returnRawRows : []
+    };
+    saveDB();
+    updateUploadBoxesUI();
+    toast(`Loaded ${rows.length} ${kind} rows`);
+    logLine(`Loaded ${rows.length} ${kind} rows from ${names}`);
+  } catch (err) {
+    alert(err.message);
+    logLine("Upload Error: " + err.message);
+  }
+}
+
+function removeUploadedFile(kind) {
+  const c = getClient();
+  if (kind === "sales") {
+    salesRawRows = [];
+    salesFileName = "";
+    document.getElementById("salesFiles").value = "";
+    if (c.pendingUploads) { c.pendingUploads.salesName = ""; c.pendingUploads.salesRows = []; }
+    toast("Sales file(s) removed");
+    logLine("Removed uploaded Sales file(s).");
+  } else {
+    returnRawRows = [];
+    retFileName = "";
+    document.getElementById("returnFiles").value = "";
+    if (c.pendingUploads) { c.pendingUploads.retName = ""; c.pendingUploads.retRows = []; }
+    toast("Return file(s) removed");
+    logLine("Removed uploaded Return file(s).");
+  }
+  saveDB();
+  updateUploadBoxesUI();
+}
+
+function updateUploadBoxesUI() {
+  const sBox = document.getElementById("salesDrop");
+  const rBox = document.getElementById("retDrop");
+  if (salesRawRows.length) {
+    sBox.classList.add("has-file");
+    document.getElementById("salesFileLabel").textContent = salesFileName || `${salesRawRows.length} sales rows loaded`;
+  } else {
+    sBox.classList.remove("has-file");
+    document.getElementById("salesFileLabel").textContent = "Tap to select Meesho or Business Excel sheet(s)";
+  }
+  if (returnRawRows.length) {
+    rBox.classList.add("has-file");
+    document.getElementById("retFileLabel").textContent = retFileName || `${returnRawRows.length} return rows loaded`;
+  } else {
+    rBox.classList.remove("has-file");
+    document.getElementById("retFileLabel").textContent = "Tap to select sales-return sheet(s)";
+  }
+}
+
+/* ================================================================
+   CLIENT MANAGEMENT
+   ================================================================ */
+function renderClientDropdown() {
+  const sel = document.getElementById("clientSelect");
+  const clients = Object.values(db.clients);
+  sel.innerHTML = clients.map(c => {
+    const label = `${c.trade_name || "Unnamed"}${c.gstin ? " (" + c.gstin.slice(0, 7) + "…)" : ""}`;
+    return `<option value="${c.id}" ${c.id === db.activeClientId ? "selected" : ""}>${label}</option>`;
+  }).join("");
+}
+
+function loadClientIntoUI() {
+  const c = getClient();
+  renderClientDropdown();
+  document.getElementById("inpGstin").value = c.gstin || "";
+  document.getElementById("inpTradeName").value = c.trade_name || "";
+  document.getElementById("inpMonth").value = c.month || 10;
+  document.getElementById("inpYear").value = c.year || 2026;
+  document.getElementById("inpGt").value = c.gt ?? 0;
+  document.getElementById("inpCurGt").value = c.cur_gt ?? 0;
+  document.getElementById("inpInvFmt").value = c.inv_fmt || "26-27-INV-{n:03d}";
+  document.getElementById("inpInvStartNum").value = c.inv_manual_start || 1;
+  document.getElementById("inpInvCancel").value = c.inv_cancel ?? 0;
+  document.getElementById("inpCnFmt").value = c.cn_fmt || "26-27-CRN-{n:03d}";
+  document.getElementById("inpCnStartNum").value = c.cn_manual_start || 1;
+  document.getElementById("inpCnCancel").value = c.cn_cancel ?? 0;
+
+  document.getElementById("quickClientBadge").textContent = c.trade_name || "Client";
+  document.getElementById("hdrPeriod").textContent = c.gstin ? `${c.trade_name} • ${c.gstin}` : `by Suraj • Enter GSTIN once`;
+  document.getElementById("clientSettingsDetails").open = !c.gstin;
+
+  // Restore pending uploaded files for this client if saved
+  const p = c.pendingUploads || {};
+  salesRawRows = Array.isArray(p.salesRows) ? p.salesRows : [];
+  returnRawRows = Array.isArray(p.retRows) ? p.retRows : [];
+  salesFileName = p.salesName || "";
+  retFileName = p.retName || "";
+  document.getElementById("salesFiles").value = "";
+  document.getElementById("returnFiles").value = "";
+  updateUploadBoxesUI();
+
+  activeRawD = null;
+  const fp = makeFP(c.month, c.year);
+  if (c.runs && c.runs[fp]) {
+    activeResult = c.runs[fp];
+  } else {
+    const fps = Object.keys(c.runs || {}).sort((a, b) => fpSortKey(b) - fpSortKey(a));
+    if (fps.length) {
+      activeResult = c.runs[fps[0]];
+      const m = parseInt(fps[0].slice(0, 2), 10);
+      const y = parseInt(fps[0].slice(2), 10);
+      document.getElementById("inpMonth").value = m;
+      document.getElementById("inpYear").value = y;
+      c.month = m; c.year = y;
+    } else {
+      activeResult = null;
+    }
+  }
+
+  updateNumberingUI();
+  renderDashboard();
+  renderPortalContent();
+  renderHsnTable();
+  renderLedgerTable();
+  renderRecordList();
+  renderExportTab();
+  logLine(`Opened client: ${c.trade_name}${c.gstin ? " (" + c.gstin + ")" : ""}`, true);
+}
+
+function onSwitchClient(clientId) {
+  if (!db.clients[clientId]) return;
+  db.activeClientId = clientId;
+  saveDB();
+  loadClientIntoUI();
+  toast(`Switched to ${db.clients[clientId].trade_name}`);
+}
+
+function onPeriodChange() {
+  const c = getClient();
+  const fp = makeFP(c.month, c.year);
+  activeResult = (c.runs && c.runs[fp]) ? c.runs[fp] : null;
+  activeRawD = null;
+  renderDashboard();
+  renderPortalContent();
+  renderExportTab();
+}
+
+function selectSavedPeriod(fp) {
+  const c = getClient();
+  c.month = parseInt(fp.slice(0, 2), 10);
+  c.year = parseInt(fp.slice(2), 10);
+  document.getElementById("inpMonth").value = c.month;
+  document.getElementById("inpYear").value = c.year;
+  saveDB();
+  onPeriodChange();
+  updateNumberingUI();
+}
+
+function saveActiveClientFields() {
+  const c = getClient();
+  c.gstin = document.getElementById("inpGstin").value.trim().toUpperCase();
+  c.trade_name = document.getElementById("inpTradeName").value.trim() || "Unnamed Client";
+  c.month = parseInt(document.getElementById("inpMonth").value, 10) || 1;
+  c.year = parseInt(document.getElementById("inpYear").value, 10) || 2026;
+  c.gt = Number(document.getElementById("inpGt").value) || 0;
+  c.cur_gt = Number(document.getElementById("inpCurGt").value) || 0;
+  c.inv_fmt = document.getElementById("inpInvFmt").value.trim();
+  if (c.inv_mode === "manual") {
+    c.inv_manual_start = Math.max(1, parseInt(document.getElementById("inpInvStartNum").value, 10) || 1);
+  }
+  c.inv_cancel = parseInt(document.getElementById("inpInvCancel").value, 10) || 0;
+  c.cn_fmt = document.getElementById("inpCnFmt").value.trim();
+  if (c.cn_mode === "manual") {
+    c.cn_manual_start = Math.max(1, parseInt(document.getElementById("inpCnStartNum").value, 10) || 1);
+  }
+  c.cn_cancel = parseInt(document.getElementById("inpCnCancel").value, 10) || 0;
+  saveDB();
+  renderClientDropdown();
+  document.getElementById("quickClientBadge").textContent = c.trade_name;
+  document.getElementById("hdrPeriod").textContent = c.gstin ? `${c.trade_name} • ${c.gstin}` : `by Suraj • ${c.trade_name}`;
+}
+
+function openClientsModal() { renderClientsModalList(); openModal("clientsModal"); }
+function renderClientsModalList() {
+  const list = Object.values(db.clients);
+  document.getElementById("clientsModalList").innerHTML = list.map(c => {
+    const monthsCount = Object.keys(c.runs || {}).length;
+    const isActive = c.id === db.activeClientId;
+    return `<div class="chk-item" style="${isActive ? 'border-color:var(--primary-teal);background:#f0fdfa;' : ''}">
+      <div class="chk-head">
+        <span class="chk-code">${c.trade_name}</span>
+        ${isActive ? '<span class="badge b-ok">ACTIVE</span>' : `<button class="btn-outline" style="padding:4px 9px;font-size:11px;" onclick="onSwitchClient('${c.id}'); closeModal('clientsModal');">Open</button>`}
+      </div>
+      <div class="chk-meta">GSTIN: <b>${c.gstin || "Not set"}</b> • Saved Months: <b>${monthsCount}</b></div>
+      <div class="btn-row" style="margin-top:8px; justify-content:flex-end;">
+        ${list.length > 1 ? `<button class="btn-danger" onclick="deleteClient('${c.id}')">Delete</button>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+}
+function openNewClientModal() {
+  closeModal("clientsModal");
+  document.getElementById("ncName").value = "";
+  document.getElementById("ncGstin").value = "";
+  document.getElementById("ncInvFmt").value = "26-27-INV-{n:03d}";
+  document.getElementById("ncCnFmt").value = "26-27-CRN-{n:03d}";
+  document.getElementById("ncInvStart").value = "1";
+  document.getElementById("ncCnStart").value = "1";
+  document.getElementById("ncGt").value = "0";
+  document.getElementById("ncCurGt").value = "0";
+  openModal("newClientModal");
+}
+function createNewClient() {
+  const name = document.getElementById("ncName").value.trim();
+  const gstin = document.getElementById("ncGstin").value.trim().toUpperCase();
+  if (!name) return toast("Enter client name");
+  if (gstin && !GSTIN_RE.test(gstin)) return toast("GSTIN format looks invalid (15 chars)");
+  const c = createBlankClientObj({
+    trade_name: name, gstin,
+    inv_fmt: document.getElementById("ncInvFmt").value.trim() || "26-27-INV-{n:03d}",
+    cn_fmt: document.getElementById("ncCnFmt").value.trim() || "26-27-CRN-{n:03d}",
+    inv_start_num: document.getElementById("ncInvStart").value,
+    cn_start_num: document.getElementById("ncCnStart").value,
+    gt: Number(document.getElementById("ncGt").value) || 0,
+    cur_gt: Number(document.getElementById("ncCurGt").value) || 0
+  });
+  db.clients[c.id] = c;
+  db.activeClientId = c.id;
+  saveDB();
+  closeModal("newClientModal");
+  loadClientIntoUI();
+  toast(`Added client: ${c.trade_name}`);
+}
+function deleteClient(id) {
+  if (Object.keys(db.clients).length <= 1) return toast("Cannot delete the only client");
+  if (!confirm(`Delete client "${db.clients[id].trade_name}" and all its saved months?`)) return;
+  delete db.clients[id];
+  if (db.activeClientId === id) db.activeClientId = Object.keys(db.clients)[0];
+  saveDB(); renderClientsModalList(); loadClientIntoUI(); toast("Client deleted");
+}
+function backupAllData() {
+  downloadBlob(new Blob([JSON.stringify(db, null, 1)], { type: "application/json" }), `GST_Studio_Backup_${fmtDateISO(new Date())}.json`);
+  toast("Downloaded full multi-client backup");
+}
+function restoreAllData(e) {
+  const file = e.target.files[0]; if (!file) return;
+  file.text().then(txt => {
+    const parsed = JSON.parse(txt);
+    if (!parsed.clients || typeof parsed.clients !== "object") throw new Error("Invalid backup file");
+    db = parsed;
+    if (!db.activeClientId || !db.clients[db.activeClientId]) db.activeClientId = Object.keys(db.clients)[0];
+    saveDB(); closeModal("clientsModal"); loadClientIntoUI(); toast("Backup restored!");
+  }).catch(err => alert("Restore failed: " + err.message));
+}
+
+/* ================================================================
+   CORE GSTR-1 ENGINE (Meesho + Direct Business)
+   ================================================================ */
+function prepRows(rows, sign) {
+  const badStates = new Set();
+  const out = rows.map(r => {
+    const hsn = String(r.hsn_code == null ? "" : r.hsn_code).replace(/\.0$/, "").trim();
+    const qty = Number(r.quantity) || 0;
+    const rate = Number(r.gst_rate) || 0;
+    const taxable = Number(r.total_taxable_sale_value) || 0;
+    const taxAmt = Number(r.tax_amount) || 0;
+    const invVal = Number(r.total_invoice_value) || 0;
+    const stRaw = String(r.end_customer_state_new || "").trim();
+    const pos = NAME2CODE[normState(stRaw)];
+    if (!pos) badStates.add(stRaw);
+    let eco = String(r.eco_tcs_gstin == null ? "" : r.eco_tcs_gstin).trim().toUpperCase();
+    if (eco === "NAN" || eco === "UNDEFINED") eco = "";
+    return {
+      sign, type: sign > 0 ? "Sale" : "Return",
+      sub_order_num: String(r.sub_order_num || "").trim(),
+      order_date: parseExcelDate(r.order_date),
+      cancel_return_date: r.cancel_return_date ? parseExcelDate(r.cancel_return_date) : null,
+      hsn_code: hsn, gst_rate: rate, quantity: qty,
+      total_taxable_sale_value: taxable, tax_amount: taxAmt, total_invoice_value: invVal,
+      end_customer_state_new: stRaw, pos, eco,
+      month_number: r.month_number !== undefined && r.month_number !== "" ? Number(r.month_number) : null,
+      sheet_gstin: r.gstin ? String(r.gstin).trim().toUpperCase() : "",
+      tx: taxable * sign, qty: qty * sign, tax: taxAmt * sign
+    };
+  });
+  if (badStates.size) throw new Error(`Unrecognised state name(s) in sheet: ${Array.from(badStates).join(", ")}`);
+  return out;
+}
+
+function taxRows(list, myState) {
+  const groups = new Map();
+  for (const x of list) {
+    const key = `${x.pos}|${x.gst_rate}`;
+    if (!groups.has(key)) groups.set(key, { pos: x.pos, rt: x.gst_rate, tx: 0 });
+    groups.get(key).tx += x.tx;
+  }
+  const out = [];
+  for (const k of Array.from(groups.keys()).sort((a, b) => {
+    const [p1, r1] = a.split("|"); const [p2, r2_] = b.split("|");
+    return p1.localeCompare(p2) || (Number(r1) - Number(r2_));
+  })) {
+    const g = groups.get(k);
+    const tv = r2(g.tx);
+    const t = r2(tv * g.rt / 100);
+    if (g.pos === myState) out.push({ pos: g.pos, rt: Number(g.rt), txval: tv, iamt: 0, camt: r2(t / 2), samt: r2(t / 2) });
+    else out.push({ pos: g.pos, rt: Number(g.rt), txval: tv, iamt: t, camt: 0, samt: 0 });
+  }
+  return out;
+}
+
+function buildAnalysisObj(D) {
+  const groupBy = (keyFn, labelFn) => {
+    const map = new Map();
+    for (const x of D) {
+      const k = keyFn(x);
+      if (!map.has(k)) map.set(k, { key: k, label: labelFn(x, k), sCnt: 0, rCnt: 0, sTx: 0, rTx: 0, tax: 0 });
+      const o = map.get(k);
+      if (x.sign > 0) { o.sCnt++; o.sTx += x.total_taxable_sale_value; }
+      else { o.rCnt++; o.rTx += x.total_taxable_sale_value; }
+      o.tax += x.tax;
+    }
+    return Array.from(map.values()).map(o => ({
+      ...o, sTx: r2(o.sTx), rTx: r2(o.rTx), net: r2(o.sTx - o.rTx),
+      retRate: o.sTx ? r2(o.rTx / o.sTx * 100) : 0, tax: r2(o.tax)
+    })).sort((a, b) => b.net - a.net);
+  };
+  return {
+    byState: groupBy(x => x.pos, (x, k) => `${STATES[k] || k} (${k})`),
+    byRate: groupBy(x => String(x.gst_rate), (x, k) => `${k}%`),
+    byHsn: groupBy(x => x.hsn_code, (x, k) => k)
+  };
+}
+
+function showConfirmModal(warnings) {
+  return new Promise(resolve => {
+    pendingConfirmResolver = resolve;
+    document.getElementById("confirmList").innerHTML = warnings.map(w => `<li>${w}</li>`).join("");
+    openModal("confirmModal");
+  });
+}
+function resolveConfirm(ok) {
+  closeModal("confirmModal");
+  if (pendingConfirmResolver) { pendingConfirmResolver(ok); pendingConfirmResolver = null; }
+}
+
+async function runGSTR1(silentConfirm = false) {
+  try {
+    saveActiveClientFields();
+    const client = getClient();
+    logLine(`Starting GSTR-1 for ${client.trade_name}...`, true);
+
+    const gstin = client.gstin;
+    if (!GSTIN_RE.test(gstin)) {
+      document.getElementById("clientSettingsDetails").open = true;
+      throw new Error("GSTIN format looks invalid (expected 15 characters, e.g. 07ABCDE1234F1Z5).");
+    }
+    if (!STATES[gstin.slice(0, 2)]) throw new Error("GSTIN has an unknown state code.");
+    if (!salesRawRows.length) throw new Error("Select at least one Sales Excel file first.");
+
+    parseFmt(client.inv_fmt);
+    parseFmt(client.cn_fmt);
+
+    const month = client.month;
+    const year = client.year;
+    const ledger = client.doc_ledger || {};
+    const warn = [];
+
+    let invStart, cnStart;
+    if (client.inv_mode === "auto") {
+      const sInv = suggestStart(ledger, "inv", client.inv_fmt, month, year);
+      invStart = sInv.start;
+      if (sInv.note) warn.push(sInv.note);
+      logLine(`Invoice numbering (Auto): starts at ${invStart}.`);
+    } else {
+      invStart = Math.max(1, parseInt(document.getElementById("inpInvStartNum").value, 10) || 1);
+      logLine(`Invoice numbering (Manual): starts at ${invStart}.`);
+    }
+
+    if (client.cn_mode === "auto") {
+      const sCn = suggestStart(ledger, "cn", client.cn_fmt, month, year);
+      cnStart = sCn.start;
+      if (sCn.note) warn.push(sCn.note);
+      logLine(`Credit note numbering (Auto): starts at ${cnStart}.`);
+    } else {
+      cnStart = Math.max(1, parseInt(document.getElementById("inpCnStartNum").value, 10) || 1);
+      logLine(`Credit note numbering (Manual): starts at ${cnStart}.`);
+    }
+
+    const cfg = {
+      gstin, trade_name: client.trade_name, month, year,
+      gt: client.gt, cur_gt: client.cur_gt,
+      inv_fmt: client.inv_fmt, inv_start: invStart, inv_cancel: client.inv_cancel,
+      cn_fmt: client.cn_fmt, cn_start: cnStart, cn_cancel: client.cn_cancel
+    };
+
+    const S = prepRows(salesRawRows, 1);
+    const R = prepRows(returnRawRows, -1);
+    const D = [...S, ...R];
+    logLine(`Prepared ${S.length} sales rows and ${R.length} return rows.`);
+
+    const foundMonths = [...new Set(D.map(x => x.month_number).filter(x => x != null && !isNaN(x)))].sort((a, b) => a - b);
+    if (foundMonths.length && !(foundMonths.length === 1 && foundMonths[0] === month)) {
+      warn.push(`The sheets are for month(s) [${foundMonths.join(", ")}], but you selected ${MONTHS[month - 1]} (month ${month}).`);
+    }
+    const foundGstins = [...new Set(D.map(x => x.sheet_gstin).filter(Boolean))].sort();
+    if (foundGstins.length && !(foundGstins.length === 1 && foundGstins[0] === gstin)) {
+      warn.push(`GSTIN in the sheets [${foundGstins.join(", ")}] does not match client GSTIN (${gstin}).`);
+    }
+
+    const nextPeriodStart = new Date(year + (month === 12 ? 1 : 0), month % 12, 1);
+    const maxOd = D.map(x => x.order_date).filter(Boolean).sort((a, b) => b - a)[0];
+    if (maxOd && maxOd > nextPeriodStart) warn.push("Some order dates are after the selected period.");
+
+    if (warn.length && !silentConfirm) {
+      const ok = await showConfirmModal(warn);
+      if (!ok) { logLine("Cancelled by user."); return; }
+    }
+
+    const my = cfg.gstin.slice(0, 2);
+    const master = client.hsn_master || JSON.parse(JSON.stringify(DEFAULT_HSN));
+    const newHsn = [];
+    for (const h of [...new Set(D.map(x => x.hsn_code))].sort()) {
+      if (!master[h]) { master[h] = { desc: "GOODS", uqc: "NOS" }; newHsn.push(h); }
+    }
+    client.hsn_master = master;
+
+    // Table 7
+    const b2cs = [];
+    for (const r of taxRows(D, my)) {
+      if (Math.abs(r.txval) < 0.005) continue;
+      const e = { sply_ty: r.pos === my ? "INTRA" : "INTER", rt: r.rt, typ: "OE", pos: r.pos, txval: r.txval };
+      if (e.sply_ty === "INTRA") { e.camt = r.camt; e.samt = r.samt; } else { e.iamt = r.iamt; }
+      e.csamt = 0;
+      b2cs.push(e);
+    }
+
+    // Table 12
+    const hsnGroups = new Map();
+    for (const x of D) {
+      const k = `${x.hsn_code}|${x.gst_rate}`;
+      if (!hsnGroups.has(k)) hsnGroups.set(k, []);
+      hsnGroups.get(k).push(x);
+    }
+    const hsn = [];
+    Array.from(hsnGroups.keys()).sort((a, b) => {
+      const [h1, r1] = a.split("|"); const [h2, r2_] = b.split("|");
+      return h1.localeCompare(h2) || (Number(r1) - Number(r2_));
+    }).forEach((k, idx) => {
+      const [h, rtStr] = k.split("|");
+      const g = hsnGroups.get(k);
+      const rows = taxRows(g, my);
+      const m = master[h] || { desc: "GOODS", uqc: "NOS" };
+      hsn.push({
+        num: idx + 1, hsn_sc: h, desc: m.desc, uqc: m.uqc,
+        qty: Math.round(g.reduce((a, b) => a + b.qty, 0)), rt: Number(rtStr),
+        txval: r2(rows.reduce((a, b) => a + b.txval, 0)),
+        iamt: r2(rows.reduce((a, b) => a + b.iamt, 0)),
+        camt: r2(rows.reduce((a, b) => a + b.camt, 0)),
+        samt: r2(rows.reduce((a, b) => a + b.samt, 0)), csamt: 0
+      });
+    });
+
+    // Table 14(a)
+    const ecoGroups = new Map();
+    for (const x of D) { if (x.eco) { if (!ecoGroups.has(x.eco)) ecoGroups.set(x.eco, []); ecoGroups.get(x.eco).push(x); } }
+    const clttx = [];
+    for (const etin of Array.from(ecoGroups.keys()).sort()) {
+      const rows = taxRows(ecoGroups.get(etin), my);
+      clttx.push({
+        etin, suppval: r2(rows.reduce((a, b) => a + b.txval, 0)),
+        igst: r2(rows.reduce((a, b) => a + b.iamt, 0)),
+        cgst: r2(rows.reduce((a, b) => a + b.camt, 0)),
+        sgst: r2(rows.reduce((a, b) => a + b.samt, 0)), cess: 0
+      });
+    }
+
+    // Table 13
+    const n_inv = S.length + cfg.inv_cancel;
+    const n_cn = R.length + cfg.cn_cancel;
+    const docs = [];
+    if (n_inv > 0) {
+      docs.push({
+        doc_num: 1, doc_typ: "Invoices for outward supply",
+        docs: [{ num: 1, from: formatSeries(cfg.inv_fmt, cfg.inv_start), to: formatSeries(cfg.inv_fmt, cfg.inv_start + n_inv - 1), totnum: n_inv, cancel: cfg.inv_cancel, net_issue: n_inv - cfg.inv_cancel }]
+      });
+    }
+    if (n_cn > 0) {
+      docs.push({
+        doc_num: 5, doc_typ: "Credit Note",
+        docs: [{ num: 1, from: formatSeries(cfg.cn_fmt, cfg.cn_start), to: formatSeries(cfg.cn_fmt, cfg.cn_start + n_cn - 1), totnum: n_cn, cancel: cfg.cn_cancel, net_issue: n_cn - cfg.cn_cancel }]
+      });
+    }
+
+    const fp = makeFP(month, year);
+    const out = {
+      gstin: cfg.gstin, fp, gt: cfg.gt, cur_gt: cfg.cur_gt, b2cs,
+      hsn: { hsn_b2b: [], hsn_b2c: hsn }, doc_issue: { doc_det: docs }, supeco: { clttx }
+    };
+
+    const checks = evaluateChecks(cfg, out, D, S, R, my, foundMonths, foundGstins, newHsn);
+    const analysis = buildAnalysisObj(D);
+
+    const gross = r2(S.reduce((a, b) => a + b.tx, 0));
+    const ret = r2(R.reduce((a, b) => a - b.tx, 0));
+    const net = r2(gross - ret);
+    const igst = r2(b2cs.reduce((a, b) => a + (b.iamt || 0), 0));
+    const cgst = r2(b2cs.reduce((a, b) => a + (b.camt || 0), 0));
+    const sgst = r2(b2cs.reduce((a, b) => a + (b.samt || 0), 0));
+    const totalTax = r2(igst + cgst + sgst);
+    const t14Val = r2(clttx.reduce((a, b) => a + b.suppval, 0));
+    const tcs = r2(t14Val * 0.5 / 100);
+    const errCount = checks.filter(c => c.status === "ERROR").length;
+    const warnCount = checks.filter(c => c.status === "WARNING").length;
+
+    const kpi = {
+      orders: S.length, returns: R.length, gross, ret, net, igst, cgst, sgst, totalTax, tcs,
+      retRate: gross ? r2(ret / gross * 100) : 0,
+      avgOrder: S.length ? r2(gross / S.length) : 0,
+      fy: getFY(month, year), generatedOn: fmtDateShort(new Date())
+    };
+
+    // Update doc_ledger (so next month Auto mode continues from inv_to + 1!)
+    const prevLed = client.doc_ledger[`${year}-${String(month).padStart(2, "0")}`] || {};
+    client.doc_ledger[`${year}-${String(month).padStart(2, "0")}`] = {
+      inv_fmt: cfg.inv_fmt,
+      inv_from: n_inv > 0 ? cfg.inv_start : (prevLed.inv_from || cfg.inv_start),
+      inv_to: n_inv > 0 ? (cfg.inv_start + n_inv - 1) : (cfg.inv_start - 1),
+      cn_fmt: cfg.cn_fmt,
+      cn_from: n_cn > 0 ? cfg.cn_start : (prevLed.cn_from || cfg.cn_start),
+      cn_to: n_cn > 0 ? (cfg.cn_start + n_cn - 1) : (cfg.cn_start - 1)
+    };
+
+    // Switch back to Auto after a manual start so next month continues automatically
+    client.inv_mode = "auto";
+    client.cn_mode = "auto";
+
+    const existingRec = (client.records && client.records[fp]) || {};
+    const docMap = {};
+    for (const d of docs) docMap[d.doc_num] = d.docs[0];
+    const rngTxt = d => d ? `${d.from} - ${d.to}` : "-";
+    client.records[fp] = {
+      fp, month: MONTHS[month - 1], year, fy: kpi.fy,
+      orders: S.length, returns: R.length, gross, ret, net, igst, cgst, sgst,
+      total_tax: totalTax, ret_rate: kpi.retRate,
+      inv_range: rngTxt(docMap[1]), cn_range: rngTxt(docMap[5]),
+      flags: errCount + warnCount, prepared_on: kpi.generatedOn,
+      status: existingRec.status || "Prepared",
+      filed_on: existingRec.filed_on || "", arn: existingRec.arn || "", remarks: existingRec.remarks || ""
+    };
+
+    const runPayload = { cfg, out, checks, analysis, kpi, foundMonths, foundGstins, errCount, warnCount };
+    client.runs[fp] = runPayload;
+    activeResult = runPayload;
+    activeRawD = D;
+    db.ui.summaryScope = "monthly";
+    saveDB();
+
+    document.querySelectorAll(".scope-btn").forEach(b => b.classList.toggle("active", b.dataset.scope === "monthly"));
+    updateNumberingUI();
+    renderDashboard();
+    renderPortalContent();
+    renderHsnTable();
+    renderLedgerTable();
+    renderRecordList();
+    renderExportTab();
+
+    logLine(`Saved ${MONTHS[month - 1]} ${year} for ${client.trade_name}. Errors: ${errCount}, Warnings: ${warnCount}.`);
+    if (!silentConfirm) toast(errCount ? `Generated with ${errCount} ERROR(s) — check Portal tab!` : "GSTR-1 Generated & Saved!");
+  } catch (err) {
+    logLine("ERROR: " + err.message);
+    alert(err.message);
+  }
+}
+
+/* ================================================================
+   16 CHECKS (Smart Direct-Business & ECO Handling)
+   ================================================================ */
+function evaluateChecks(cfg, out, D, S, R, my, foundMonths, foundGstins, newHsn) {
+  const hasAnyEco = D.some(x => x.eco.length > 0);
+  const t7Tx = r2(out.b2cs.reduce((a, b) => a + b.txval, 0));
+  const t12Tx = r2(out.hsn.hsn_b2c.reduce((a, b) => a + b.txval, 0));
+  const t14Tx = r2(out.supeco.clttx.reduce((a, b) => a + b.suppval, 0));
+  const t7Tax = r2(out.b2cs.reduce((a, b) => a + (b.iamt || 0) + (b.camt || 0) + (b.samt || 0), 0));
+  const t12Tax = r2(out.hsn.hsn_b2c.reduce((a, b) => a + b.iamt + b.camt + b.samt, 0));
+  const t14Tax = r2(out.supeco.clttx.reduce((a, b) => a + b.igst + b.cgst + b.sgst, 0));
+  const dataTx = r2(D.reduce((a, b) => a + b.tx, 0));
+  const sheetTax = r2(D.reduce((a, b) => a + b.tax, 0));
+
+  const saleCounts = {};
+  for (const x of S) saleCounts[x.sub_order_num] = (saleCounts[x.sub_order_num] || 0) + 1;
+  const saleIdSet = new Set(S.map(x => x.sub_order_num));
+  const hsnCounts = {}, hsnRateCounts = {};
+  for (const x of D) {
+    hsnCounts[x.hsn_code] = (hsnCounts[x.hsn_code] || 0) + 1;
+    const k = `${x.hsn_code}|${x.gst_rate}`;
+    hsnRateCounts[k] = (hsnRateCounts[k] || 0) + 1;
+  }
+  const p0 = new Date(cfg.year, cfg.month - 1, 1);
+  const p1 = new Date(cfg.year, cfg.month, 0, 23, 59, 59);
+
+  const aff = { E1: [], E2: [], E3: [], E4: [], E5: [], E6: [], E7: [], E8: [] };
+  for (const x of D) {
+    x.issues = [];
+    if (x.sign > 0 && x.sub_order_num && saleCounts[x.sub_order_num] > 1) { aff.E1.push(x.sub_order_num); x.issues.push("E1"); }
+    if (Math.abs(x.total_taxable_sale_value + x.tax_amount - x.total_invoice_value) > TOL) { aff.E2.push(x.sub_order_num); x.issues.push("E2"); }
+    if (Math.abs(r2(x.total_taxable_sale_value * x.gst_rate / 100) - x.tax_amount) > TOL) { aff.E3.push(x.sub_order_num); x.issues.push("E3"); }
+    if (hsnRateCounts[`${x.hsn_code}|${x.gst_rate}`] / hsnCounts[x.hsn_code] < 0.5) { aff.E4.push(x.sub_order_num); x.issues.push("E4"); }
+    if (x.pos !== my && x.total_invoice_value > 100000) { aff.E5.push(x.sub_order_num); x.issues.push("E5"); }
+    if (hasAnyEco && x.eco.length !== 15) { aff.E6.push(x.sub_order_num); x.issues.push("E6"); }
+    if (x.sign < 0 && !saleIdSet.has(x.sub_order_num)) { aff.E7.push(x.sub_order_num); x.issues.push("E7"); }
+    if (x.sign > 0 && (!x.order_date || x.order_date < p0 || x.order_date > p1)) { aff.E8.push(x.sub_order_num); x.issues.push("E8"); }
+  }
+
+  const fmtAff = arr => arr.slice(0, 8).join(", ") + (arr.length > 8 ? ` ... (+${arr.length - 8})` : "");
+  const d1 = r2(hasAnyEco ? Math.max(Math.abs(t7Tx - t12Tx), Math.abs(t7Tx - t14Tx)) : Math.abs(t7Tx - t12Tx));
+  const d2 = r2(hasAnyEco ? Math.max(Math.abs(t7Tax - t12Tax), Math.abs(t7Tax - t14Tax)) : Math.abs(t7Tax - t12Tax));
+  const d3 = r2(Math.abs(dataTx - t7Tx));
+  const d4 = r2(Math.abs(sheetTax - t7Tax));
+  const negT7 = out.b2cs.filter(x => x.txval < 0).length;
+  const t6Bad = GSTIN_RE.test(cfg.gstin) ? 0 : 1;
+  const t7MonthBad = (foundMonths.length && !(foundMonths.length === 1 && foundMonths[0] === cfg.month)) ? 1 : 0;
+  const t8GstinBad = (foundGstins.length && !(foundGstins.length === 1 && foundGstins[0] === cfg.gstin)) ? 1 : 0;
+
+  const list = [
+    { code: "T1", area: hasAnyEco ? "Tables 7/12/14(a)" : "Tables 7/12", name: hasAnyEco ? "Taxable value matches across Table 7, 12, and 14(a)" : "Taxable value matches across Table 7 and Table 12", val: d1, status: d1 > TOL2 ? "ERROR" : "OK", affected: "", reason: "Difference means rows are missing state, HSN or ECO GSTIN.", solution: "Check data for blank HSN / POS / ECO values and re-run." },
+    { code: "T2", area: hasAnyEco ? "Tables 7/12/14(a)" : "Tables 7/12", name: hasAnyEco ? "Total tax matches across Table 7, 12, and 14(a)" : "Total tax matches across Table 7 and Table 12", val: d2, status: d2 > TOL2 ? "ERROR" : "OK", affected: "", reason: "Small paise differences are normal; larger gaps indicate data errors.", solution: "Compare Table totals against Data." },
+    { code: "T3", area: "Table 7", name: "Table 7 covers all data rows", val: d3, status: d3 > TOL ? "ERROR" : "OK", affected: "", reason: "State/rate rows did not sum to total net taxable value.", solution: "Re-run with clean source sheets." },
+    { code: "T4", area: "Table 7", name: "Tax per sheet equals Table 7 calculated tax", val: d4, status: d4 > TOL2 ? "ERROR" : "OK", affected: "", reason: "Sheet tax differs from taxable value × rate for some rows.", solution: "Review E3 rows; the GST portal uses taxable value × rate." },
+    { code: "T5", area: "Table 7", name: "No negative rows in Table 7 (returns > sales)", val: negT7, status: negT7 > 0 ? "WARNING" : "OK", affected: "", reason: "Returns for a state/rate exceed sales in this month.", solution: "Usually fine; if portal rejects negative B2CS, adjust via amendments." },
+    { code: "T6", area: "Settings", name: "GSTIN has 15 characters and valid state code", val: t6Bad, status: t6Bad ? "ERROR" : "OK", affected: "", reason: "Invalid GSTIN format.", solution: "Correct the GSTIN in Client Profile." },
+    { code: "T7", area: "Settings", name: "Month in sheets matches selected period", val: t7MonthBad, status: t7MonthBad ? "ERROR" : "OK", affected: foundMonths.join(","), reason: "Sheet month_number differs from selected tax month.", solution: "Select the matching month or upload the right sheet." },
+    { code: "T8", area: "Settings", name: "GSTIN in sheets matches client GSTIN", val: t8GstinBad, status: t8GstinBad ? "ERROR" : "OK", affected: foundGstins.join(","), reason: "Sheet GSTIN differs from client GSTIN.", solution: "Verify client selection or upload the right client's sheet." },
+    { code: "E1", area: "Data", name: "Duplicate order / invoice ID in sales", val: aff.E1.length, status: aff.E1.length ? "ERROR" : "OK", affected: fmtAff(aff.E1), reason: "Same invoice/sub-order appears more than once in sales.", solution: "Remove duplicate row in source sheet if it is a repeat, then re-run." },
+    { code: "E2", area: "Data", name: "Invoice value ≠ taxable value + tax", val: aff.E2.length, status: aff.E2.length ? "ERROR" : "OK", affected: fmtAff(aff.E2), reason: "Row is internally inconsistent.", solution: "Compare with invoice and fix source value." },
+    { code: "E3", area: "Data", name: "Tax ≠ taxable value × GST rate", val: aff.E3.length, status: aff.E3.length ? "ERROR" : "OK", affected: fmtAff(aff.E3), reason: "GST rate or tax amount in sheet is wrong.", solution: "Verify rate for the HSN/price slab and fix in sheet." },
+    { code: "E4", area: "Data", name: "Mixed GST rates for the same HSN", val: aff.E4.length, status: aff.E4.length ? "WARNING" : "OK", affected: fmtAff(aff.E4), reason: "Same HSN taxed at different rates.", solution: "Check product price slab and GST rate." },
+    { code: "E5", area: "Data", name: "Inter-state B2C invoice above ₹1,00,000", val: aff.E5.length, status: aff.E5.length ? "WARNING" : "OK", affected: fmtAff(aff.E5), reason: "Large inter-state B2C belongs in Table 5 (B2CL).", solution: "Move these invoices to Table 5 manually on the GST portal." },
+    { code: "E6", area: "Data", name: hasAnyEco ? "ECO GSTIN missing or not 15 characters" : "Direct business (Non-ECO): Table 14(a) skipped", val: aff.E6.length, status: !hasAnyEco ? "INFO" : (aff.E6.length ? "ERROR" : "OK"), affected: fmtAff(aff.E6), reason: hasAnyEco ? "Table 14(a) requires a valid 15-char ECO GSTIN." : "No ECO GSTIN column values provided (normal for direct B2C businesses).", solution: hasAnyEco ? "Fill ECO GSTIN in the sheet and re-run." : "No action needed." },
+    { code: "E7", area: "Data", name: "Return without a matching sale in this period", val: aff.E7.length, status: aff.E7.length ? "INFO" : "OK", affected: fmtAff(aff.E7), reason: "Return of an order sold in an earlier month (normal).", solution: "No action needed; netted in this month." },
+    { code: "E8", area: "Data", name: "Sale order date outside tax period or blank", val: aff.E8.length, status: aff.E8.length ? "WARNING" : "OK", affected: fmtAff(aff.E8), reason: "Order date falls outside the selected month.", solution: "Confirm you selected the correct month and sheet." }
+  ];
+  if (newHsn.length) {
+    list.push({
+      code: "HSN", area: "HSN Master", name: "New HSN code(s) auto-added", val: newHsn.length, status: "WARNING",
+      affected: newHsn.join(", "), reason: "Added with default description 'GOODS' and UQC 'NOS'.",
+      solution: "Open the HSN tab to update description/UQC, then re-run."
+    });
+  }
+  return list;
+}
+
+/* ================================================================
+   DASHBOARD SUMMARY (MONTHLY | YEARLY FY | COMPLETE)
+   ================================================================ */
+function setSummaryScope(scope) {
+  db.ui.summaryScope = scope;
+  saveDB();
+  document.querySelectorAll(".scope-btn").forEach(b => b.classList.toggle("active", b.dataset.scope === scope));
+  renderDashboard();
+}
+
+function aggregateRuns(runList) {
+  const agg = { orders: 0, returns: 0, gross: 0, ret: 0, net: 0, igst: 0, cgst: 0, sgst: 0, totalTax: 0, tcs: 0, errCount: 0, warnCount: 0 };
+  for (const r of runList) {
+    const k = r.kpi;
+    agg.orders += k.orders; agg.returns += k.returns;
+    agg.gross += k.gross; agg.ret += k.ret; agg.net += k.net;
+    agg.igst += k.igst; agg.cgst += k.cgst; agg.sgst += k.sgst;
+    agg.totalTax += k.totalTax; agg.tcs += k.tcs;
+    agg.errCount += r.errCount || 0; agg.warnCount += r.warnCount || 0;
+  }
+  agg.gross = r2(agg.gross); agg.ret = r2(agg.ret); agg.net = r2(agg.net);
+  agg.igst = r2(agg.igst); agg.cgst = r2(agg.cgst); agg.sgst = r2(agg.sgst);
+  agg.totalTax = r2(agg.totalTax); agg.tcs = r2(agg.tcs);
+  agg.retRate = agg.gross ? r2(agg.ret / agg.gross * 100) : 0;
+  return agg;
+}
+
+function renderDashboard() {
+  const c = getClient();
+  const scope = db.ui.summaryScope || "monthly";
+  const allRuns = Object.values(c.runs || {}).sort((a, b) => fpSortKey(b.out.fp) - fpSortKey(a.out.fp));
+  const selectedFY = getFY(c.month, c.year);
+  const selectedFP = makeFP(c.month, c.year);
+
+  const pBar = document.getElementById("savedPeriodsBar");
+  if (allRuns.length && scope === "monthly") {
+    pBar.style.display = "flex";
+    pBar.innerHTML = allRuns.map(r => {
+      const fp = r.out.fp;
+      const lbl = `${MONTHS[r.cfg.month - 1].slice(0, 3)} ${r.cfg.year}`;
+      return `<button class="period-pill ${fp === selectedFP ? 'active' : ''}" onclick="selectSavedPeriod('${fp}')">${lbl}</button>`;
+    }).join("");
+  } else {
+    pBar.style.display = "none";
+  }
+
+  let targetRuns = [], labelTxt = "", extraTxt = "";
+  if (scope === "monthly") {
+    labelTxt = `Monthly: ${MONTHS[c.month - 1]} ${c.year}`;
+    extraTxt = `${allRuns.length} month(s) saved`;
+    if (activeResult) targetRuns = [activeResult];
+  } else if (scope === "yearly") {
+    targetRuns = allRuns.filter(r => getFY(r.cfg.month, r.cfg.year) === selectedFY);
+    labelTxt = `Financial Year: FY ${selectedFY}`;
+    extraTxt = `${targetRuns.length} month(s) in FY`;
+  } else {
+    targetRuns = allRuns;
+    labelTxt = `Complete Summary (All-Time)`;
+    extraTxt = `${targetRuns.length} month(s) total`;
+  }
+
+  document.getElementById("scopeLabel").textContent = labelTxt;
+  document.getElementById("scopeExtra").textContent = extraTxt;
+
+  const badge = document.getElementById("kpiStatusBadge");
+  const sub = document.getElementById("kpiStatus");
+  const bdEl = document.getElementById("scopeBreakdown");
+
+  if (!targetRuns.length) {
+    document.getElementById("kpiOrders").textContent = "0 / 0";
+    document.getElementById("kpiRetRate").textContent = "Return rate: 0.00%";
+    document.getElementById("kpiTaxable").textContent = "₹0.00";
+    document.getElementById("kpiIgst").textContent = "₹0.00";
+    document.getElementById("kpiCgst").textContent = "₹0.00";
+    document.getElementById("kpiSgst").textContent = "₹0.00";
+    document.getElementById("kpiTotalTax").textContent = "₹0.00";
+    document.getElementById("kpiTcs").textContent = "₹0.00";
+    badge.className = "badge b-info"; badge.textContent = "NO DATA";
+    sub.textContent = "Upload Excel below"; sub.style.color = "var(--muted)";
+    bdEl.style.display = "none";
+    return;
+  }
+
+  const agg = aggregateRuns(targetRuns);
+  document.getElementById("kpiOrders").textContent = `${agg.orders} / ${agg.returns}`;
+  document.getElementById("kpiRetRate").textContent = `Return rate: ${agg.retRate.toFixed(2)}%`;
+  document.getElementById("kpiTaxable").textContent = fmtINR(agg.net);
+  document.getElementById("kpiIgst").textContent = fmtINR(agg.igst);
+  document.getElementById("kpiCgst").textContent = fmtINR(agg.cgst);
+  document.getElementById("kpiSgst").textContent = fmtINR(agg.sgst);
+  document.getElementById("kpiTotalTax").textContent = fmtINR(agg.totalTax);
+  document.getElementById("kpiTcs").textContent = fmtINR(agg.tcs);
+
+  if (agg.errCount > 0) {
+    badge.className = "badge b-err"; badge.textContent = `${agg.errCount} ERROR`;
+    sub.textContent = "Fix errors before filing"; sub.style.color = "var(--err-fg)";
+  } else if (agg.warnCount > 0) {
+    badge.className = "badge b-warn"; badge.textContent = `${agg.warnCount} WARN`;
+    sub.textContent = "Review warnings"; sub.style.color = "var(--warn-fg)";
+  } else {
+    badge.className = "badge b-ok"; badge.textContent = "ALL OK";
+    sub.textContent = scope === "monthly" ? "Ready for GST portal" : `${targetRuns.length} period(s) clean`;
+    sub.style.color = "var(--ok-fg)";
+  }
+
+  if (scope !== "monthly") {
+    const rows = targetRuns.map(r => `<tr onclick="setSummaryScope('monthly'); selectSavedPeriod('${r.out.fp}');" style="cursor:pointer;">
+      <td><b>${MONTHS[r.cfg.month - 1].slice(0,3)} ${r.cfg.year}</b></td>
+      <td class="num">${r.kpi.orders}</td>
+      <td class="num">${fmtNum(r.kpi.net)}</td>
+      <td class="num">${fmtNum(r.kpi.totalTax)}</td>
+    </tr>`).join("");
+    bdEl.style.display = "block";
+    bdEl.innerHTML = `<div class="tbl-wrap" style="border-top:1px solid var(--border); padding-top:8px;">
+      <table style="min-width:280px;">
+        <thead><tr><th>Month</th><th class="num">Orders</th><th class="num">Net Taxable</th><th class="num">Total Tax</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+  } else {
+    bdEl.style.display = "none";
+  }
+}
+
+/* ================================================================
+   TABS, PORTAL, HSN, LEDGER, RECORD UI
+   ================================================================ */
+function switchTab(name, persist = true) {
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  const target = document.getElementById("view-" + name);
+  if (target) target.classList.add("active");
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  if (persist) { db.ui.activeTab = name; saveDB(); }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function switchPortalSub(sub, btn) {
+  db.ui.portalSub = sub;
+  saveDB();
+  document.querySelectorAll(".subtab").forEach(b => b.classList.toggle("active", b.dataset.sub === sub));
+  renderPortalContent();
+}
+
+function renderPortalContent() {
+  const el = document.getElementById("portal-content");
+  const sub = db.ui.portalSub || "t7";
+  if (!activeResult) {
+    el.innerHTML = `<div class="card empty-state">Generate GSTR-1 on the Home tab (or select a saved month) to view portal tables, checks, and analysis.</div>`;
+    return;
+  }
+  const { out, checks, analysis, cfg } = activeResult;
+  const periodTag = `${MONTHS[cfg.month - 1]} ${cfg.year}`;
+
+  if (sub === "t7") {
+    let tx = 0, ig = 0, cg = 0, sg = 0;
+    const rows = out.b2cs.map(x => {
+      tx += x.txval; ig += x.iamt || 0; cg += x.camt || 0; sg += x.samt || 0;
+      return `<tr>
+        <td><b>${STATES[x.pos] || x.pos}</b><br><span style="color:var(--muted);font-size:11px;">${x.pos} • ${x.sply_ty} • ${x.rt}%</span></td>
+        <td class="num">${fmtNum(x.txval)}</td><td class="num">${fmtNum(x.iamt || 0)}</td><td class="num">${fmtNum((x.camt || 0) + (x.samt || 0))}</td>
+      </tr>`;
+    }).join("");
+    el.innerHTML = `<div class="card"><div class="sec-title"><span>Table 7 — B2C (Others)</span><span class="badge b-info">${periodTag}</span></div>
+      <div class="tbl-wrap"><table><thead><tr><th>State / Rate</th><th class="num">Taxable</th><th class="num">IGST</th><th class="num">CGST+SGST</th></tr></thead>
+      <tbody>${rows || `<tr><td colspan="4">No rows</td></tr>`}
+      <tr class="tot-row"><td>Total</td><td class="num">${fmtNum(tx)}</td><td class="num">${fmtNum(ig)}</td><td class="num">${fmtNum(cg + sg)}</td></tr></tbody></table></div></div>`;
+  } else if (sub === "t12") {
+    let q = 0, tx = 0, tax = 0;
+    const rows = out.hsn.hsn_b2c.map(x => {
+      const t = x.iamt + x.camt + x.samt; q += x.qty; tx += x.txval; tax += t;
+      return `<tr><td><b>${x.hsn_sc}</b> (${x.rt}%)<br><span style="color:var(--muted);font-size:11px;">${x.desc} [${x.uqc}]</span></td>
+        <td class="num">${x.qty}</td><td class="num">${fmtNum(x.txval)}</td><td class="num">${fmtNum(t)}</td></tr>`;
+    }).join("");
+    el.innerHTML = `<div class="card"><div class="sec-title"><span>Table 12 — HSN Summary</span><span class="badge b-info">${periodTag}</span></div>
+      <div class="tbl-wrap"><table><thead><tr><th>HSN / Desc</th><th class="num">Qty</th><th class="num">Taxable</th><th class="num">Total Tax</th></tr></thead>
+      <tbody>${rows}<tr class="tot-row"><td>Total</td><td class="num">${q}</td><td class="num">${fmtNum(tx)}</td><td class="num">${fmtNum(tax)}</td></tr></tbody></table></div></div>`;
+  } else if (sub === "t13") {
+    const rows = out.doc_issue.doc_det.map(d => {
+      const x = d.docs[0];
+      return `<tr><td><b>${d.doc_typ}</b><br><span style="color:var(--muted);font-size:11px;">${x.from} → ${x.to}</span></td>
+        <td class="num">${x.totnum}</td><td class="num">${x.cancel}</td><td class="num"><b>${x.net_issue}</b></td></tr>`;
+    }).join("");
+    el.innerHTML = `<div class="card"><div class="sec-title"><span>Table 13 — Documents Issued</span><span class="badge b-info">${periodTag}</span></div>
+      <div class="tbl-wrap"><table><thead><tr><th>Document Type / Range</th><th class="num">Total</th><th class="num">Cancel</th><th class="num">Net</th></tr></thead>
+      <tbody>${rows || `<tr><td colspan="4">No documents</td></tr>`}</tbody></table></div></div>`;
+  } else if (sub === "t14") {
+    let sv = 0, tx = 0;
+    const rows = out.supeco.clttx.map(x => {
+      const t = x.igst + x.cgst + x.sgst; sv += x.suppval; tx += t;
+      return `<tr><td><b>${x.etin}</b></td><td class="num">${fmtNum(x.suppval)}</td><td class="num">${fmtNum(x.igst)}</td><td class="num">${fmtNum(x.cgst + x.sgst)}</td></tr>`;
+    }).join("");
+    el.innerHTML = `<div class="card"><div class="sec-title"><span>Table 14(a) — ECO Supplies</span><span class="badge b-info">${periodTag}</span></div>
+      <div class="tbl-wrap"><table><thead><tr><th>ECO GSTIN</th><th class="num">Net Value</th><th class="num">IGST</th><th class="num">CGST+SGST</th></tr></thead>
+      <tbody>${rows || `<tr><td colspan="4">No ECO rows (Direct Business)</td></tr>`}
+      <tr class="tot-row"><td>Total</td><td class="num">${fmtNum(sv)}</td><td colspan="2" class="num">Tax: ${fmtNum(tx)}</td></tr></tbody></table></div></div>`;
+  } else if (sub === "checks") {
+    const cls = s => s === "ERROR" ? "b-err" : s === "WARNING" ? "b-warn" : s === "INFO" ? "b-info" : "b-ok";
+    const ord = { ERROR: 0, WARNING: 1, INFO: 2, OK: 3 };
+    const sorted = [...checks].sort((a, b) => ord[a.status] - ord[b.status]);
+    el.innerHTML = sorted.map(c => `<div class="chk-item">
+      <div class="chk-head"><span class="chk-code">${c.code} • ${c.area}</span><span class="badge ${cls(c.status)}">${c.status} (${c.val})</span></div>
+      <div class="chk-desc">${c.name}</div>
+      ${c.affected ? `<div class="chk-meta"><b>Affected:</b> ${c.affected}</div>` : ""}
+      ${c.status !== "OK" ? `<div class="chk-meta"><b>Reason:</b> ${c.reason}<br><b>Solution:</b> ${c.solution}</div>` : ""}
+    </div>`).join("");
+  } else if (sub === "analysis") {
+    const renderBlock = (title, arr) => `<div class="card"><div class="sec-title">${title}</div>
+      <div class="tbl-wrap"><table><thead><tr><th>Group</th><th class="num">Net Taxable</th><th class="num">Ret %</th><th class="num">Net Tax</th></tr></thead>
+      <tbody>${arr.map(o => `<tr><td><b>${o.label}</b><br><span style="color:var(--muted);font-size:11px;">${o.sCnt} sales / ${o.rCnt} ret</span></td>
+        <td class="num">${fmtNum(o.net)}</td><td class="num">${o.retRate.toFixed(1)}%</td><td class="num">${fmtNum(o.tax)}</td></tr>`).join("")}</tbody></table></div></div>`;
+    el.innerHTML = renderBlock("By State (Place of Supply)", analysis.byState) + renderBlock("By GST Rate (%)", analysis.byRate) + renderBlock("By HSN Code", analysis.byHsn);
+  }
+}
+
+function renderHsnTable() {
+  const m = getClient().hsn_master || {};
+  const keys = Object.keys(m).sort();
+  document.getElementById("tileHsnCount").textContent = `${keys.length} codes`;
+  document.getElementById("hsnTableBody").innerHTML = keys.map(k => `<tr>
+    <td><b>${k}</b></td><td>${m[k].desc}</td><td>${m[k].uqc}</td>
+    <td class="num"><button class="btn-outline" style="padding:4px 7px;font-size:11px;" onclick="editHsn('${k}')">Edit</button>
+    <button class="btn-danger" onclick="deleteHsn('${k}')">✕</button></td></tr>`).join("");
+}
+function addOrUpdateHsn() {
+  const code = document.getElementById("newHsnCode").value.trim();
+  const desc = document.getElementById("newHsnDesc").value.trim().toUpperCase() || "GOODS";
+  const uqc = document.getElementById("newHsnUqc").value.trim().toUpperCase() || "NOS";
+  if (!code) return toast("Enter an HSN code");
+  getClient().hsn_master[code] = { desc, uqc };
+  saveDB(); renderHsnTable();
+  document.getElementById("newHsnCode").value = ""; document.getElementById("newHsnDesc").value = "";
+  toast(`Saved HSN ${code}`);
+}
+function editHsn(code) {
+  const m = getClient().hsn_master[code];
+  document.getElementById("newHsnCode").value = code;
+  document.getElementById("newHsnDesc").value = m.desc;
+  document.getElementById("newHsnUqc").value = m.uqc;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function deleteHsn(code) { delete getClient().hsn_master[code]; saveDB(); renderHsnTable(); toast(`Deleted HSN ${code}`); }
+function exportHsnCsv() {
+  const m = getClient().hsn_master || {};
+  let csv = "hsn,desc,uqc\n";
+  for (const k of Object.keys(m).sort()) csv += `${k},${m[k].desc},${m[k].uqc}\n`;
+  downloadBlob(new Blob([csv], { type: "text/csv" }), `hsn_master_${getClient().gstin || "client"}.csv`);
+}
+function importHsnCsv(e) {
+  const file = e.target.files[0]; if (!file) return;
+  file.text().then(txt => {
+    const c = getClient(); let cnt = 0;
+    for (const line of txt.trim().split(/\r?\n/).slice(1)) {
+      const [h, d, u] = line.split(",").map(s => (s || "").trim());
+      if (h) { c.hsn_master[h] = { desc: d || "GOODS", uqc: u || "NOS" }; cnt++; }
+    }
+    saveDB(); renderHsnTable(); toast(`Imported ${cnt} HSN codes`);
+  });
+}
+
+function renderLedgerTable() {
+  const l = getClient().doc_ledger || {};
+  const keys = Object.keys(l).sort().reverse();
+  document.getElementById("tileLedgerCount").textContent = `${keys.length} period(s)`;
+  document.getElementById("ledgerTableBody").innerHTML = keys.map(k => {
+    const v = l[k];
+    return `<tr><td><b>${k}</b></td>
+      <td>${v.inv_from}–${v.inv_to}<br><span style="color:var(--muted);font-size:10.5px;">${v.inv_fmt}</span></td>
+      <td>${v.cn_from}–${v.cn_to}<br><span style="color:var(--muted);font-size:10.5px;">${v.cn_fmt}</span></td>
+      <td class="num"><button class="btn-danger" onclick="deleteLedger('${k}')">✕</button></td></tr>`;
+  }).join("") || `<tr><td colspan="4" class="empty-state">No ledger entries yet for this client.</td></tr>`;
+}
+function deleteLedger(k) { delete getClient().doc_ledger[k]; saveDB(); renderLedgerTable(); updateNumberingUI(); toast(`Removed ${k}`); }
+function exportLedgerJson() {
+  downloadBlob(new Blob([JSON.stringify(getClient().doc_ledger || {}, null, 1)], { type: "application/json" }), `doc_ledger_${getClient().gstin || "client"}.json`);
+}
+function importLedgerJson(e) {
+  const file = e.target.files[0]; if (!file) return;
+  file.text().then(txt => { getClient().doc_ledger = JSON.parse(txt); saveDB(); renderLedgerTable(); updateNumberingUI(); toast("Imported doc_ledger.json"); }).catch(() => alert("Invalid JSON file"));
+}
+
+function renderRecordList() {
+  const c = getClient();
+  const rows = Object.values(c.records || {}).sort((a, b) => fpSortKey(b.fp) - fpSortKey(a.fp));
+  const container = document.getElementById("recordList");
+  if (!rows.length) { container.innerHTML = `<div class="empty-state">No monthly records yet for ${c.trade_name}.</div>`; return; }
+  container.innerHTML = rows.map(r => `<div class="chk-item">
+    <div class="chk-head">
+      <span class="chk-code" style="cursor:pointer; text-decoration:underline;" onclick="selectSavedPeriod('${r.fp}'); switchTab('home');">${r.month} ${r.year} (${r.fp})</span>
+      <span class="badge ${r.status === 'Filed' ? 'b-ok' : 'b-info'}">${r.status}</span>
+    </div>
+    <div class="chk-meta">Net Taxable: <b>${fmtINR(r.net)}</b> • Tax: <b>${fmtINR(r.total_tax)}</b> • Inv: ${r.inv_range}</div>
+    <div class="form-grid" style="margin-top:8px;">
+      <div class="field" style="margin:0;"><label>Filing Status</label>
+        <select onchange="updateRecordManual('${r.fp}','status',this.value)">
+          <option ${r.status==='Prepared'?'selected':''}>Prepared</option>
+          <option ${r.status==='Filed'?'selected':''}>Filed</option>
+          <option ${r.status==='Pending'?'selected':''}>Pending</option>
+        </select></div>
+      <div class="field" style="margin:0;"><label>Filed On</label><input value="${r.filed_on || ''}" placeholder="dd-mmm-yyyy" onchange="updateRecordManual('${r.fp}','filed_on',this.value)" /></div>
+      <div class="field" style="margin:0;"><label>ARN</label><input value="${r.arn || ''}" placeholder="GST ARN" onchange="updateRecordManual('${r.fp}','arn',this.value)" /></div>
+      <div class="field" style="margin:0;"><label>Remarks</label><input value="${r.remarks || ''}" placeholder="Notes" onchange="updateRecordManual('${r.fp}','remarks',this.value)" /></div>
+    </div>
+  </div>`).join("");
+}
+function updateRecordManual(fp, field, val) {
+  const c = getClient();
+  if (c.records && c.records[fp]) { c.records[fp][field] = val; saveDB(); renderRecordList(); toast("Record updated"); }
+}
+
+/* ================================================================
+   EXPORTS (JSON, XLSX, PDF, RECORD XLSX)
+   ================================================================ */
+function renderExportTab() {
+  loadExportSettingsUI();
+  const g = document.getElementById("exportGuard");
+  if (!activeResult) {
+    document.getElementById("exportPeriodHint").textContent = "No generated data for the selected month yet.";
+    document.getElementById("jsonPreview").textContent = "Generate GSTR-1 first to preview JSON.";
+    g.style.display = "none"; return;
+  }
+  const { cfg, out, errCount } = activeResult;
+  document.getElementById("exportPeriodHint").textContent = `Active Export: ${cfg.trade_name} (${cfg.gstin}) — ${MONTHS[cfg.month - 1]} ${cfg.year}`;
+  document.getElementById("jsonPreview").textContent = JSON.stringify(out, null, 2);
+  g.style.display = "block";
+  if (errCount > 0) {
+    g.style.background = "var(--err-bg)";
+    g.innerHTML = `<b style="color:var(--err-fg)">⚠️ ${errCount} ERROR(s) found.</b> Clear all ERROR rows in Portal → Checks before uploading JSON to the GST portal.`;
+  } else {
+    g.style.background = "var(--ok-bg)";
+    g.innerHTML = `<b style="color:var(--ok-fg)">✅ Ready to export.</b> All critical checks passed for ${MONTHS[cfg.month - 1]} ${cfg.year}.`;
+  }
+}
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const res = String(reader.result || "");
+      resolve(res.includes(",") ? res.split(",")[1] : res);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+function sanitizeFolderPart(s) {
+  return String(s || "").replace(/[\\:*?"<>|]/g, "_").replace(/^\/+|\/+$/g, "").trim();
+}
+
+let desktopDefaultDir = "Documents\\GST Studio";
+
+function getExportFolderPath() {
+  const es = db.exportSettings || { folderName: desktopDefaultDir, clientSubfolder: true };
+  let base = (es.folderName || desktopDefaultDir).trim().replace(/[\\/]+$/, "");
+  const c = getClient();
+  if (es.clientSubfolder !== false && c && c.trade_name) {
+    const cli = sanitizeFolderPart(c.trade_name);
+    if (cli) {
+      const sep = base.includes("\\") ? "\\" : "/";
+      return `${base}${sep}${cli}`;
+    }
+  }
+  return base;
+}
+
+function loadExportSettingsUI() {
+  const es = db.exportSettings || { folderName: desktopDefaultDir, clientSubfolder: true };
+  if (!es.folderName || es.folderName === "GST Studio") es.folderName = desktopDefaultDir;
+  const inp = document.getElementById("inpSaveFolder");
+  const chkSub = document.getElementById("chkClientSubfolder");
+  if (inp) inp.value = es.folderName;
+  if (chkSub) chkSub.checked = es.clientSubfolder !== false;
+  const prev = document.getElementById("saveFolderPreview");
+  if (prev) prev.textContent = `📂 ${getExportFolderPath()}`;
+}
+
+function saveExportSettings() {
+  db.exportSettings = {
+    folderName: (document.getElementById("inpSaveFolder").value || desktopDefaultDir).trim(),
+    clientSubfolder: document.getElementById("chkClientSubfolder").checked,
+    autoShare: false
+  };
+  saveDB();
+  loadExportSettingsUI();
+}
+
+async function pickDesktopFolder() {
+  if (!window.gstDesktop || !window.gstDesktop.pickFolder) {
+    return toast("Folder picker is available in the installed PC app.");
+  }
+  const chosen = await window.gstDesktop.pickFolder(document.getElementById("inpSaveFolder").value.trim());
+  if (chosen) {
+    document.getElementById("inpSaveFolder").value = chosen;
+    saveExportSettings();
+    toast("Designated save folder updated!");
+  }
+}
+
+async function openDesktopExportFolder() {
+  if (!window.gstDesktop || !window.gstDesktop.openFolder) {
+    return toast("Open Folder works inside the installed PC app.");
+  }
+  await window.gstDesktop.openFolder(getExportFolderPath());
+}
+
+async function saveAllFourFiles() {
+  if (!activeResult) return toast("Generate GSTR-1 first");
+  downloadPortalJson();
+  downloadSummaryXlsx();
+  exportSummaryPdf("download");
+  downloadRecordXlsx();
+  toast("Saved all 4 files to your designated folder!");
+}
+
+async function downloadBlob(blob, filename) {
+  try {
+    if (window.gstDesktop && window.gstDesktop.saveFile) {
+      const base64Data = await blobToBase64(blob);
+      const folderPath = getExportFolderPath();
+      const res = await window.gstDesktop.saveFile({ folderPath, filename, base64Data });
+      const box = document.getElementById("lastSavedBox");
+      if (box) {
+        box.style.display = "block";
+        box.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div style="font-size:12px;"><b style="color:var(--ok-fg);">✅ Saved to PC Folder</b><br><span style="color:var(--text); word-break:break-all;">${res.fullPath}</span></div>
+          <button class="btn-outline" style="padding:6px 10px; font-size:11.5px; flex-shrink:0;" onclick="openDesktopExportFolder()">Open Folder ↗</button>
+        </div>`;
+      }
+      toast(`Saved: ${filename}`);
+      logLine(`Saved file: ${res.fullPath}`);
+      return;
+    }
+  } catch (e) {
+    console.warn("Desktop save fallback:", e);
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 400);
+}
+
+function downloadPortalJson() {
+  if (!activeResult) return toast("Generate GSTR-1 first");
+  const { cfg, out } = activeResult;
+  const name = `GSTR1_${cfg.gstin}_${out.fp}.json`;
+  downloadBlob(new Blob([JSON.stringify(out, null, 1)], { type: "application/json" }), name);
+  toast(`Downloaded ${name}`);
+}
+
+function copyJson() {
+  if (!activeResult) return toast("Generate GSTR-1 first");
+  navigator.clipboard.writeText(JSON.stringify(activeResult.out, null, 1)).then(() => toast("JSON copied!"));
+}
+
+function exportSummaryPdf(mode) {
+  if (!activeResult) return toast("Generate GSTR-1 first");
+  if (!window.jspdf || !window.jspdf.jsPDF) return alert("PDF library failed to load. Check internet and reload.");
+  const { jsPDF } = window.jspdf;
+  const { cfg, out, kpi, checks, errCount, warnCount } = activeResult;
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+
+  doc.setFillColor(11, 31, 63);
+  doc.rect(0, 0, 210, 30, "F");
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(16); doc.setFont("helvetica", "bold");
+  doc.text("GST STUDIO — GSTR-1 SUMMARY", 14, 13);
+  doc.setFontSize(9.5); doc.setFont("helvetica", "normal");
+  doc.text(`${cfg.trade_name || "Taxpayer"}  |  GSTIN: ${cfg.gstin}`, 14, 20);
+  doc.text(`Tax Period: ${MONTHS[cfg.month - 1]} ${cfg.year} (${out.fp})   |   FY ${kpi.fy}   |   Generated: ${kpi.generatedOn}`, 14, 26);
+
+  const statusText = errCount > 0 ? `ERRORS (${errCount})` : warnCount > 0 ? `WARNINGS (${warnCount})` : "ALL CHECKS PASSED";
+  doc.setFillColor(errCount > 0 ? 185 : warnCount > 0 ? 180 : 21, errCount > 0 ? 28 : warnCount > 0 ? 83 : 128, errCount > 0 ? 28 : warnCount > 0 ? 9 : 61);
+  doc.roundedRect(148, 8, 48, 9, 2, 2, "F");
+  doc.setFontSize(8.5); doc.setFont("helvetica", "bold");
+  doc.text(statusText, 172, 13.8, { align: "center" });
+
+  doc.setTextColor(15, 23, 42);
+  let y = 36;
+  doc.setFontSize(11); doc.setFont("helvetica", "bold");
+  doc.text("1. Executive Summary", 14, y);
+  doc.autoTable({
+    startY: y + 2, theme: "grid",
+    headStyles: { fillColor: [31, 78, 120], fontSize: 8.5 }, bodyStyles: { fontSize: 8.5 },
+    head: [["Metric", "Value", "Metric", "Value"]],
+    body: [
+      ["Orders (Sales)", String(kpi.orders), "Return Rows", String(kpi.returns)],
+      ["Gross Taxable Sales", fmtINRPlain(kpi.gross), "Returns Taxable", fmtINRPlain(kpi.ret)],
+      ["Net Taxable Value", fmtINRPlain(kpi.net), "Return Rate (%)", `${kpi.retRate.toFixed(2)}%`],
+      ["IGST", fmtINRPlain(kpi.igst), "CGST / SGST", `${fmtINRPlain(kpi.cgst)} / ${fmtINRPlain(kpi.sgst)}`],
+      ["Total GST Liability", fmtINRPlain(kpi.totalTax), "Est. TCS Credit (0.5%)", fmtINRPlain(kpi.tcs)],
+      ["Net Tax After TCS (Est.)", fmtINRPlain(r2(kpi.totalTax - kpi.tcs)), "Avg Order Value", fmtINRPlain(kpi.avgOrder)]
+    ]
+  });
+
+  y = doc.lastAutoTable.finalY + 7;
+  doc.setFontSize(11); doc.setFont("helvetica", "bold");
+  doc.text("2. Table 7 - B2C (Others) Net of Returns", 14, y);
+  doc.autoTable({
+    startY: y + 2, theme: "striped",
+    headStyles: { fillColor: [13, 110, 117], fontSize: 8 }, bodyStyles: { fontSize: 8 },
+    head: [["Place of Supply", "Type", "Rate %", "Taxable", "IGST", "CGST", "SGST", "Total Tax"]],
+    body: [
+      ...out.b2cs.map(x => [
+        `${STATES[x.pos] || x.pos} (${x.pos})`, x.sply_ty, `${x.rt}%`,
+        fmtNum(x.txval), fmtNum(x.iamt || 0), fmtNum(x.camt || 0), fmtNum(x.samt || 0),
+        fmtNum(r2((x.iamt || 0) + (x.camt || 0) + (x.samt || 0)))
+      ]),
+      ["TOTAL", "", "", fmtNum(kpi.net), fmtNum(kpi.igst), fmtNum(kpi.cgst), fmtNum(kpi.sgst), fmtNum(kpi.totalTax)]
+    ],
+    didParseCell: d => {
+      if (d.row.index === out.b2cs.length && d.section === "body") { d.cell.styles.fontStyle = "bold"; d.cell.styles.fillColor = [255, 242, 204]; }
+      if (d.column.index >= 3) d.cell.styles.halign = "right";
+    }
+  });
+
+  y = doc.lastAutoTable.finalY + 7; if (y > 245) { doc.addPage(); y = 16; }
+  doc.setFontSize(11); doc.setFont("helvetica", "bold");
+  doc.text("3. Table 12 - HSN-Wise Summary (B2C)", 14, y);
+  doc.autoTable({
+    startY: y + 2, theme: "striped",
+    headStyles: { fillColor: [31, 78, 120], fontSize: 8 }, bodyStyles: { fontSize: 8 },
+    head: [["HSN", "Description", "UQC", "Qty", "Rate", "Taxable", "IGST", "CGST+SGST"]],
+    body: out.hsn.hsn_b2c.map(x => [x.hsn_sc, x.desc, x.uqc, String(x.qty), `${x.rt}%`, fmtNum(x.txval), fmtNum(x.iamt), fmtNum(r2(x.camt + x.samt))]),
+    didParseCell: d => { if (d.column.index >= 3) d.cell.styles.halign = "right"; }
+  });
+
+  y = doc.lastAutoTable.finalY + 7; if (y > 235) { doc.addPage(); y = 16; }
+  doc.setFontSize(11); doc.setFont("helvetica", "bold");
+  doc.text("4. Table 13 - Documents Issued", 14, y);
+  doc.autoTable({
+    startY: y + 2, theme: "grid",
+    headStyles: { fillColor: [31, 78, 120], fontSize: 8 }, bodyStyles: { fontSize: 8 },
+    head: [["Document Type", "From", "To", "Total", "Cancelled", "Net Issued"]],
+    body: out.doc_issue.doc_det.map(d => { const x = d.docs[0]; return [d.doc_typ, x.from, x.to, String(x.totnum), String(x.cancel), String(x.net_issue)]; })
+  });
+
+  if (out.supeco.clttx.length) {
+    y = doc.lastAutoTable.finalY + 7; if (y > 240) { doc.addPage(); y = 16; }
+    doc.setFontSize(11); doc.setFont("helvetica", "bold");
+    doc.text("5. Table 14(a) - Supplies Through ECO (TCS u/s 52)", 14, y);
+    doc.autoTable({
+      startY: y + 2, theme: "grid",
+      headStyles: { fillColor: [13, 110, 117], fontSize: 8 }, bodyStyles: { fontSize: 8 },
+      head: [["ECO GSTIN", "Net Value", "IGST", "CGST", "SGST", "Total Tax"]],
+      body: out.supeco.clttx.map(x => [x.etin, fmtNum(x.suppval), fmtNum(x.igst), fmtNum(x.cgst), fmtNum(x.sgst), fmtNum(r2(x.igst + x.cgst + x.sgst))]),
+      didParseCell: d => { if (d.column.index >= 1) d.cell.styles.halign = "right"; }
+    });
+  }
+
+  y = doc.lastAutoTable.finalY + 7; if (y > 220) { doc.addPage(); y = 16; }
+  doc.setFontSize(11); doc.setFont("helvetica", "bold");
+  doc.text("6. Automated Validation Checks", 14, y);
+  doc.autoTable({
+    startY: y + 2, theme: "grid",
+    headStyles: { fillColor: [31, 78, 120], fontSize: 7.5 }, bodyStyles: { fontSize: 7.5 },
+    head: [["Code", "Check", "Status", "Count/Diff", "Affected / Note"]],
+    body: checks.map(c => [c.code, c.name, c.status, String(c.val), c.affected || (c.status === "OK" ? "-" : c.solution)]),
+    didParseCell: d => {
+      if (d.section === "body" && d.column.index === 2) {
+        const v = d.cell.raw; d.cell.styles.fontStyle = "bold";
+        if (v === "ERROR") d.cell.styles.fillColor = [254, 226, 226];
+        else if (v === "WARNING") d.cell.styles.fillColor = [254, 243, 199];
+        else if (v === "OK") d.cell.styles.fillColor = [220, 252, 231];
+      }
+    }
+  });
+
+  const pages = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i); doc.setFontSize(8); doc.setTextColor(120);
+    doc.text(`GST Studio by Suraj • ${cfg.trade_name} (${cfg.gstin}) • Page ${i} of ${pages}`, 105, 291, { align: "center" });
+  }
+
+  const fname = `GSTR1_${cfg.gstin}_${out.fp}_summary.pdf`;
+  if (mode === "download") {
+    downloadBlob(doc.output("blob"), fname);
+    toast(`Exported ${fname}`);
+  }
+  else {
+    if (lastPdfBlobUrl) URL.revokeObjectURL(lastPdfBlobUrl);
+    lastPdfBlobUrl = URL.createObjectURL(doc.output("blob"));
+    document.getElementById("pdfFrame").src = lastPdfBlobUrl;
+    openModal("pdfPreviewModal");
+  }
+}
+
+function downloadSummaryXlsx() {
+  if (!activeResult) return toast("Generate GSTR-1 first");
+  const { cfg, out, kpi, checks, analysis, foundMonths, foundGstins, errCount, warnCount } = activeResult;
+  const wb = XLSX.utils.book_new();
+  const my = cfg.gstin.slice(0, 2);
+  const invP = parseFmt(cfg.inv_fmt);
+  const cnP = parseFmt(cfg.cn_fmt);
+
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+    ["GST STUDIO — GSTR-1 SUMMARY DASHBOARD", ""], ["", ""],
+    ["Trade name", cfg.trade_name], ["GSTIN", cfg.gstin],
+    ["Tax period", `${MONTHS[cfg.month - 1]} ${cfg.year}`], ["Financial Year", kpi.fy],
+    ["Orders (sales rows)", kpi.orders], ["Return rows", kpi.returns],
+    ["Gross taxable sales", kpi.gross], ["Taxable value of returns", kpi.ret],
+    ["Net taxable value", kpi.net], ["Net GST liability", kpi.totalTax],
+    ["  of which IGST", kpi.igst], ["  of which CGST", kpi.cgst], ["  of which SGST/UTGST", kpi.sgst],
+    ["Return rate by value (%)", kpi.retRate], ["Average order value", kpi.avgOrder],
+    ["Estimated TCS credit (0.5%)", kpi.tcs], ["Estimated net tax after TCS", r2(kpi.totalTax - kpi.tcs)],
+    ["Checks: ERROR count", errCount], ["Checks: WARNING count", warnCount],
+    ["OVERALL STATUS", errCount > 0 ? "ERRORS FOUND" : warnCount > 0 ? "WARNINGS" : "ALL CHECKS PASSED"]
+  ]), "Dashboard");
+
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+    ["SETTINGS", "", ""], ["Parameter", "Value", "Note"],
+    ["GSTIN", cfg.gstin, ""], ["Trade name", cfg.trade_name, ""],
+    ["Tax period", `${MONTHS[cfg.month - 1]} ${cfg.year}`, out.fp], ["Home state code", my, ""],
+    ["Prev FY turnover (gt)", cfg.gt, ""], ["Apr to prev month (cur_gt)", cfg.cur_gt, ""],
+    ["Invoice prefix / digits / first / cancel", `${invP.pre} / ${invP.dig} / ${cfg.inv_start} / ${cfg.inv_cancel}`, ""],
+    ["CRN prefix / digits / first / cancel", `${cnP.pre} / ${cnP.dig} / ${cfg.cn_start} / ${cfg.cn_cancel}`, ""]
+  ]), "Settings");
+
+  const pRows = [
+    ["GSTR-1 - Details of outward supplies"], ["GSTIN", cfg.gstin], ["Trade name", cfg.trade_name], ["Tax period", `${MONTHS[cfg.month - 1]} ${cfg.year}`], [],
+    ["Table 7 - B2C (Others), net of returns"],
+    ["Table", "Place of supply / rate", "Supply type", "Taxable value", "IGST", "CGST", "SGST/UTGST", "Cess", "Total tax", "POS", "Rate %"],
+    ...out.b2cs.map(x => ["7", `${STATES[x.pos]} (${x.pos}) @ ${x.rt}%`, x.sply_ty, x.txval, x.iamt || 0, x.camt || 0, x.samt || 0, 0, r2((x.iamt || 0) + (x.camt || 0) + (x.samt || 0)), x.pos, x.rt]),
+    ["", "Table 7 Total", "", kpi.net, kpi.igst, kpi.cgst, kpi.sgst, 0, kpi.totalTax, "", ""], [],
+    ["Table 12 - HSN-wise summary (B2C)"],
+    ["Table", "HSN / Description / UQC / Rate", "Net Qty", "Taxable value", "IGST", "CGST", "SGST/UTGST", "Cess", "Total tax", "HSN", "Rate %"],
+    ...out.hsn.hsn_b2c.map(x => ["12", `${x.hsn_sc} - ${x.desc} [${x.uqc}] @ ${x.rt}%`, x.qty, x.txval, x.iamt, x.camt, x.samt, 0, r2(x.iamt + x.camt + x.samt), x.hsn_sc, x.rt]), [],
+    ["Table 13 - Documents issued"], ["Table", "Document type", "From", "To", "Total issued", "Cancelled", "Net issued"],
+    ...out.doc_issue.doc_det.map(d => { const x = d.docs[0]; return ["13", d.doc_typ, x.from, x.to, x.totnum, x.cancel, x.net_issue]; }), [],
+    ["Table 14(a) - ECO Supplies (TCS u/s 52)"], ["Table", "ECO GSTIN", "", "Net value", "IGST", "CGST", "SGST/UTGST", "Cess", "Total tax"],
+    ...out.supeco.clttx.map(x => ["14(a)", x.etin, "", x.suppval, x.igst, x.cgst, x.sgst, 0, r2(x.igst + x.cgst + x.sgst)])
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(pRows), "GSTR1_Portal");
+
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+    ["ERROR & CHECK LOG"], [],
+    ["Code", "Area", "Check", "Status", "Count / Diff", "Affected items", "Reason", "Solution"],
+    ...checks.map(c => [c.code, c.area, c.name, c.status, c.val, c.affected, c.reason, c.solution])
+  ]), "Errors");
+
+  const anaRows = [["ANALYSIS"], []];
+  for (const [t, arr] of [["By State", analysis.byState], ["By GST Rate", analysis.byRate], ["By HSN", analysis.byHsn]]) {
+    anaRows.push([t], ["Key", "Label", "Orders", "Returns", "Gross Taxable", "Returns Taxable", "Net Taxable", "Return Rate %", "Net Tax"]);
+    for (const o of arr) anaRows.push([o.key, o.label, o.sCnt, o.rCnt, o.sTx, o.rTx, o.net, o.retRate, o.tax]);
+    anaRows.push([]);
+  }
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(anaRows), "Analysis");
+
+  if (activeRawD && activeRawD.length) {
+    const dataRows = [["Type", "Order ID", "Order date", "Return date", "HSN", "GST rate %", "Qty", "Taxable value", "Tax (sheet)", "Invoice value", "State", "POS code", "ECO GSTIN", "Sign", "Net taxable", "Net qty", "Supply type", "Net IGST", "Net CGST", "Net SGST", "Net tax (sheet)", "Issues"]];
+    activeRawD.forEach((x, idx) => {
+      const r = idx + 2; const sply = x.pos === my ? "INTRA" : "INTER";
+      dataRows.push([
+        x.type, x.sub_order_num, fmtDateISO(x.order_date), fmtDateISO(x.cancel_return_date),
+        x.hsn_code, x.gst_rate, x.quantity, x.total_taxable_sale_value, x.tax_amount, x.total_invoice_value,
+        x.end_customer_state_new, x.pos, x.eco,
+        { f: `IF(A${r}="Return",-1,1)`, v: x.sign }, { f: `H${r}*N${r}`, v: r2(x.tx) }, { f: `G${r}*N${r}`, v: x.qty }, sply,
+        { f: `IF(Q${r}="INTER",O${r}*F${r}/100,0)`, v: sply === "INTER" ? r2(x.tx * x.gst_rate / 100) : 0 },
+        { f: `IF(Q${r}="INTRA",O${r}*F${r}/200,0)`, v: sply === "INTRA" ? r2(x.tx * x.gst_rate / 200) : 0 },
+        { f: `S${r}`, v: sply === "INTRA" ? r2(x.tx * x.gst_rate / 200) : 0 },
+        { f: `I${r}*N${r}`, v: r2(x.tax) }, (x.issues || []).join(" ")
+      ]);
+    });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dataRows), "Data");
+  }
+  const fname = `GSTR1_${cfg.gstin}_${out.fp}_summary.xlsx`;
+  writeXlsxNative(wb, fname);
+  toast(`Downloaded ${fname}`);
+}
+
+function downloadRecordXlsx() {
+  const c = getClient();
+  const list = Object.values(c.records || {}).sort((a, b) => fpSortKey(a.fp) - fpSortKey(b.fp));
+  if (!list.length) return toast("No monthly records saved yet for this client");
+  const wb = XLSX.utils.book_new();
+  const rows = [
+    [`GSTR-1 RECORD - ${c.trade_name} (${c.gstin})`], [],
+    ["Period (MMYYYY)", "Month", "Year", "FY", "Orders", "Return rows", "Gross taxable", "Returns taxable", "Net taxable", "IGST", "CGST", "SGST", "Total tax", "Return rate %", "Invoices (from - to)", "Credit notes (from - to)", "Checks flagged", "Prepared on", "Filing status", "Filed on", "ARN", "Remarks"],
+    ...list.map(r => [r.fp, r.month, r.year, r.fy || getFY(MONTHS.indexOf(r.month) + 1, r.year), r.orders, r.returns, r.gross, r.ret, r.net, r.igst, r.cgst, r.sgst, r.total_tax, r.ret_rate, r.inv_range, r.cn_range, r.flags, r.prepared_on, r.status, r.filed_on, r.arn, r.remarks])
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "Record");
+  writeXlsxNative(wb, `GSTR1_Record_${c.gstin || c.trade_name}.xlsx`);
+  toast("Downloaded Monthly Record .xlsx");
+}
+
+/* ================================================================
+   SAMPLE DATA LOADER
+   ================================================================ */
+async function loadSampleData() {
+  const demoId = "cli_demo_meesho";
+  if (!db.clients[demoId]) {
+    db.clients[demoId] = createBlankClientObj({
+      id: demoId, trade_name: "Demo Footwear Store", gstin: "07ABCDE1234F1Z5",
+      inv_fmt: "26-27-INV-{n:03d}", cn_fmt: "26-27-CRN-{n:03d}"
+    });
+  }
+  db.activeClientId = demoId;
+  saveDB(); loadClientIntoUI();
+
+  const eco = "29AAHCF7993J1Z9";
+  document.getElementById("inpMonth").value = "9"; document.getElementById("inpYear").value = "2026";
+  salesRawRows = [
+    { sub_order_num: "MSH-0901", order_date: "2026-09-05", hsn_code: "6404", quantity: 2, gst_rate: 12, total_taxable_sale_value: 1000, tax_amount: 120, total_invoice_value: 1120, end_customer_state_new: "DELHI", eco_tcs_gstin: eco, month_number: 9, gstin: "07ABCDE1234F1Z5" },
+    { sub_order_num: "MSH-0902", order_date: "2026-09-14", hsn_code: "6402", quantity: 1, gst_rate: 12, total_taxable_sale_value: 600, tax_amount: 72, total_invoice_value: 672, end_customer_state_new: "GUJARAT", eco_tcs_gstin: eco, month_number: 9, gstin: "07ABCDE1234F1Z5" },
+    { sub_order_num: "MSH-0903", order_date: "2026-09-21", hsn_code: "640411", quantity: 2, gst_rate: 12, total_taxable_sale_value: 1200, tax_amount: 144, total_invoice_value: 1344, end_customer_state_new: "MAHARASHTRA", eco_tcs_gstin: eco, month_number: 9, gstin: "07ABCDE1234F1Z5" }
+  ];
+  returnRawRows = [];
+  await runGSTR1(true);
+
+  document.getElementById("inpMonth").value = "10"; document.getElementById("inpYear").value = "2026";
+  salesRawRows = [
+    { sub_order_num: "MSH-1001", order_date: "2026-10-03", hsn_code: "6404", quantity: 1, gst_rate: 12, total_taxable_sale_value: 500, tax_amount: 60, total_invoice_value: 560, end_customer_state_new: "DELHI", eco_tcs_gstin: eco, month_number: 10, gstin: "07ABCDE1234F1Z5" },
+    { sub_order_num: "MSH-1002", order_date: "2026-10-06", hsn_code: "6404", quantity: 2, gst_rate: 12, total_taxable_sale_value: 1000, tax_amount: 120, total_invoice_value: 1120, end_customer_state_new: "MAHARASHTRA", eco_tcs_gstin: eco, month_number: 10, gstin: "07ABCDE1234F1Z5" },
+    { sub_order_num: "MSH-1003", order_date: "2026-10-12", hsn_code: "6402", quantity: 1, gst_rate: 12, total_taxable_sale_value: 450, tax_amount: 54, total_invoice_value: 504, end_customer_state_new: "UTTAR PRADESH", eco_tcs_gstin: eco, month_number: 10, gstin: "07ABCDE1234F1Z5" },
+    { sub_order_num: "MSH-1004", order_date: "2026-10-18", hsn_code: "640411", quantity: 1, gst_rate: 12, total_taxable_sale_value: 600, tax_amount: 72, total_invoice_value: 672, end_customer_state_new: "DELHI", eco_tcs_gstin: eco, month_number: 10, gstin: "07ABCDE1234F1Z5" },
+    { sub_order_num: "MSH-1005", order_date: "2026-10-22", hsn_code: "640419", quantity: 1, gst_rate: 12, total_taxable_sale_value: 750, tax_amount: 90, total_invoice_value: 840, end_customer_state_new: "KARNATAKA", eco_tcs_gstin: eco, month_number: 10, gstin: "07ABCDE1234F1Z5" }
+  ];
+  returnRawRows = [
+    { sub_order_num: "MSH-1002", order_date: "2026-10-06", cancel_return_date: "2026-10-15", hsn_code: "6404", quantity: 1, gst_rate: 12, total_taxable_sale_value: 500, tax_amount: 60, total_invoice_value: 560, end_customer_state_new: "MAHARASHTRA", eco_tcs_gstin: eco, month_number: 10, gstin: "07ABCDE1234F1Z5" }
+  ];
+  salesFileName = "sample_sales_oct2026.xlsx (5 rows)";
+  retFileName = "sample_returns_oct2026.xlsx (1 row)";
+  updateUploadBoxesUI();
+  await runGSTR1(true);
+  toast("Loaded Demo Client (Sep & Oct 2026 — Auto continuity active!)");
+}
+
+/* ================================================================
+   INIT — Restores exact client, tab, summary scope & portal view
+   ================================================================ */
+(async function init() {
+  const mSel = document.getElementById("inpMonth");
+  MONTHS.forEach((m, i) => {
+    const opt = document.createElement("option");
+    opt.value = i + 1; opt.textContent = m;
+    mSel.appendChild(opt);
+  });
+  if (window.gstDesktop && window.gstDesktop.getAppInfo) {
+    try {
+      const info = await window.gstDesktop.getAppInfo();
+      if (info && info.defaultExportDir) desktopDefaultDir = info.defaultExportDir;
+      const diskDb = await window.gstDesktop.loadDB();
+      if (diskDb && diskDb.clients && Object.keys(diskDb.clients).length) {
+        localStorage.setItem(DB_KEY, JSON.stringify(diskDb));
+      }
+    } catch (e) {}
+  }
+  loadDB();
+  if (!db.exportSettings || !db.exportSettings.folderName || db.exportSettings.folderName === "GST Studio") {
+    db.exportSettings = { folderName: desktopDefaultDir, clientSubfolder: true, autoShare: false };
+    saveDB();
+  }
+  loadClientIntoUI();
+  document.querySelectorAll(".scope-btn").forEach(b => b.classList.toggle("active", b.dataset.scope === (db.ui.summaryScope || "monthly")));
+  document.querySelectorAll(".subtab").forEach(b => b.classList.toggle("active", b.dataset.sub === (db.ui.portalSub || "t7")));
+  renderDashboard();
+  renderPortalContent();
+  switchTab(db.ui.activeTab || "home", false);
+})();
+</script>
+</body>
+</html>
